@@ -22,7 +22,7 @@ boundaries of member extraction.
 ## Supported Formats
 
 | Format | Extension | Listing tool | Shallow metadata | Deep extraction |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | ZIP | `.zip` | `unzip` | names, sizes, timestamps | `unzip` or index-based Python `zipfile` |
 | TAR | `.tar`, `.tar.gz`, `.tgz`, `.tar.bz2`, `.tbz2`, `.tbz`, `.tar.xz`, `.txz`, `.tar.zst`, `.tzst`, `.tar.lz`, `.tlz`, `.tar.lzma`, `.tar.Z`, `.taz` | `tar` plus the matching decompressor | names, sizes, timestamps | `tar` |
 | RAR | `.rar` | `unrar` | names, sizes, timestamps | `unrar` |
@@ -133,10 +133,11 @@ fallback, which preserves occurrence selection and the symlink guard.
 
 A cancelled deep scan stores the members it already completed together with a
 `partial` archive state and a resume cursor. Chunked scans resume at the first
-member of the unfinished chunk; completed chunks are never extracted again. The next deep scan lists the
-archive again, skips descriptors before the cursor, and continues with the
-remaining members. For SQLite repositories this state lives in
-`metadata_status`; JSON v5 stores the optional `archiveScanCursor` field.
+member of the unfinished chunk; completed chunks are never extracted again.
+The next deep scan lists the archive again, skips descriptors before the
+cursor, and continues with the remaining members. For SQLite repositories
+this state lives in `metadata_status`; JSON v5 stores the optional
+`archiveScanCursor` field.
 Already completed members are not extracted or hashed again.
 
 The preview path does not use bulk staging. It keeps using the member cache,

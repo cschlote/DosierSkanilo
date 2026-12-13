@@ -55,9 +55,10 @@ refer to that payload. `CheckSums`, `MediaInfoSig`, `ArchiveSpec`, and
   `CatalogBackend` contract remains the backend public API.
 
 Long-running operations should use the same backend selection rather than
-branching in each HMI. The `CatalogBackend` contract and its adapter semantics
-are tracked in `SQLITE-IMPLEMENTATION-PLAN.md` under WP-13, while the
-implemented interface itself lives in `source/dosierskanilo/catalogbackend.d`.
+branching in each HMI. The implemented contract and its adapter semantics are
+documented in [CATALOG-DOMAIN.md](CATALOG-DOMAIN.md); the interface itself
+lives in `source/dosierskanilo/catalogbackend.d` and the SQLite adapter in
+`source/dosierskanilo/sqlitecatalogbackend.d`.
 
 ### Persistence models
 
@@ -187,9 +188,12 @@ The intended dependency order is:
 5. **HMI adapters:** CLI formatting/options and GTK dialogs/views map to those
    public values; neither frontend owns persistence or duplicate/archive logic.
 
-WP-13 in the implementation plan is the bottom-up migration sequence. The
-current `Repository` and JSON APIs remain supported while the interface is
-introduced, then become compatibility facades over the adapters.
+WP-13 in the implementation plan was the bottom-up migration sequence and is
+complete. The current `Repository` and JSON APIs remain supported as
+compatibility facades; new backend work targets the `CatalogBackend`
+implementations and the shared operation API. Structural cleanup and remaining
+large-module splits are tracked in [REFACTORING-PLAN.md](REFACTORING-PLAN.md);
+forward-looking behavior work is tracked in [ROADMAP.md](ROADMAP.md).
 
 ## 2. Core Domain Model (UML)
 

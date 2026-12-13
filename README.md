@@ -354,6 +354,8 @@ Detailed architecture and diagrams:
 - `docs/ARCHIVE-SUPPORT.md` - archive formats, shallow/deep scans, and tools
 - `docs/DATABASE.md` - normalized SQLite repository architecture
 - `docs/SQLITE-IMPLEMENTATION-PLAN.md` - historical implementation record
+- `docs/REFACTORING-PLAN.md` - structural cleanup and module split plan
+- `docs/ROADMAP.md` - stabilization, format cut, scale, and feature roadmap
 - `docs/OPERATION-API.md` - shared CLI/GTK operation request and control contract
 - `docs/OPERATION-PARITY.md` - CLI/GTK operation and adapter parity evidence
 - `docs/BENCHMARKS.md` - JSON/SQLite storage baseline measurements
@@ -388,6 +390,21 @@ DosierSkanilo is licensed under [GPL-3.0-only](LICENSE.md).
 - `source/dosierskanilo/jsoncatalogdocument.d`: explicit save/discard session
   for one JSON catalog document
 - `source/dosierskanilo/jsoncatalogbackendtests.d`: JSON adapter unittests
+- `source/dosierskanilo/sqlitecatalogbackend.d`: `SqliteCatalogBackend`
+  adapter, factories, and SQLite catalog queries
+- `source/dosierskanilo/catalogstatus.d`: aggregate repository and catalog
+  status snapshots
+- `source/dosierskanilo/archivebulk.d` and
+  `source/dosierskanilo/archivebulkpolicy.d`: bulk staging sessions and
+  extraction policy
+- `source/dosierskanilo/membercontentcache.d` and
+  `source/dosierskanilo/memberextraction.d`: leased member cache and
+  extraction helpers
+- `source/dosierskanilo/diskspace.d`: free-space and staging budget probes
+- `source/dosierskanilo/options.d`, `source/dosierskanilo/progress.d`, and
+  `source/dosierskanilo/logging.d`: shared option, progress, and logging
+  values
+- `source/dosierskanilo/testdata.d`: deterministic synthetic catalog corpus
 - `source/dosierskanilo_cli/main.d`: main workflow, scanner orchestration, analysis
 - `source/dosierskanilo_cli/parser.d`: CLI parsing and progress rendering
 - `source/dosierskanilo_cli/repositoryvalidation.d` and
