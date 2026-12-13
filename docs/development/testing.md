@@ -22,7 +22,8 @@ verify. DUB compiles all unittests from `source/` into one test binary.
 - `DC=ldc2 ./scripts/test.sh` runs the unit suite with coverage, performs real
   JSON and SQLite scans, then runs the CLI integration suite.
 - Coverage listings are written to `build/coverage/*.lst`; the script prints
-  per-file and total coverage.
+  per-file and total coverage and enforces a minimum of 85.00 %. Override it
+  for a deliberate experiment with `COVERAGE_THRESHOLD=...`.
 - Checked-in compatibility and metadata fixtures live under `test/`. The
   `synthetic-testdata` DUB configuration generates the deterministic corpus used
   by integration tests.
@@ -70,9 +71,12 @@ metadata. The build must complete without missing-symbol or broken-link errors.
 
 ### 5. External CI
 
-- GitLab CI runs lint plus Debian 13, Ubuntu 24.04, and Alpine build/test jobs.
-  Tag pipelines also publish release assets and API documentation.
-- GitHub Actions runs lint, build, test, Pages, and tag-driven release jobs.
+- GitLab CI is the authoritative pipeline. It runs lint plus Debian 13,
+  Ubuntu 24.04, and Alpine build/test jobs. Tag pipelines also publish release
+  assets and API documentation.
+- The GitHub Actions workflows exist but are currently disabled manually.
+  Either re-enable them or keep this section explicit about GitLab being the
+  only checked pipeline; do not describe disabled workflows as active.
 - The GUI repository's GitHub Actions jobs check out this backend for
   cross-repository coverage; the backend jobs do not build the GUI.
 - When remote CI is intentionally disabled, run the same local checks and record
@@ -91,15 +95,20 @@ metadata. The build must complete without missing-symbol or broken-link errors.
 ## Policy
 
 - After a change, run the smallest relevant test layer from the table above.
-- Before merging a feature branch into `main` or preparing a release, run the
-  complete local gate: `DC=ldc2 ./scripts/test.sh` and `./scripts/lint.sh`.
+- Before merging a feature branch into `testing` or preparing a release, run
+  the complete local gate: `DC=ldc2 ./scripts/test.sh` and `./scripts/lint.sh`.
 - Record the exact commands and results in the handover or release evidence.
   Never claim a test passed without running it.
 
 ## Current baseline
 
-On 2026-11-15 the full suite reported 274 passing tests and about
-89.3 % coverage.
+The 2026-12-13 audit recorded 288 unit tests: 287 passing and one
+environment-dependent failure. The failure is in `getMediaTypeSignature`,
+which expects the audio duration `38 s 217 ms` while the installed MediaInfo
+library reports `38 s 160 ms` for `test/dummy-audio-file.mp3`. Coverage from
+that run was 90.20 %, above the 85.00 % gate. `scripts/test-cli.sh` passed.
+Closing the unit failure and refreshing this baseline is the first item in
+[ROADMAP.md](../ROADMAP.md).
 
 ### 2026-11-10 review remediation
 

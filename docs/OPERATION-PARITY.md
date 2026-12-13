@@ -73,7 +73,9 @@ methods for trees, content rows, details, entries, and previews.
 
 The items below cannot be exercised by the automated backend suites and must
 be confirmed in the GTK self-test or by hand before a release. Record the
-result and date in the verification stamp section.
+result and date in the verification stamp section. The 26.19 and 26.20
+releases shipped while this checklist was still unexecuted; the next release
+must either run it or record a dated exception.
 
 | Item | Storage mode | Expected behaviour | Status |
 | --- | --- | --- | --- |
@@ -110,16 +112,18 @@ Recorded against the backend repository state at the time of verification.
 | Field | Value |
 | --- | --- |
 | Backend branch | `testing` |
-| Backend commit | `a37b054` |
-| Backend version | `26.18.0` |
-| Verification date | 2026-11-22 |
-| Backend unit tests | 280 (reported) |
-| GUI unit tests | 80 (reported) |
-| GUI coverage | 36.66 % (reported) |
+| Backend commit | `de790fe` |
+| Backend version | `26.20.0` |
+| Verification date | 2026-12-13 |
+| Backend unit tests | 288 (287 passing, 1 environment-dependent failure) |
+| Backend coverage | 90.20 % (audit run) |
+| GUI unit tests | 80 (last reported, not re-run in this audit) |
+| GUI coverage | 36.66 % (last reported) |
 | Manual GUI checklist | Not yet executed |
 
 Update this stamp whenever the parity evidence is re-verified. The manual
-checklist above must be completed before the next release tag is created.
+checklist above must be completed, or explicitly excepted with a date, before
+the next release tag is created.
 
 ## Verification evidence
 

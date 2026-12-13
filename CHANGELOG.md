@@ -9,6 +9,10 @@ They represent the functional evolution and are intentionally summarized.
 
 ## Unreleased
 
+- Documentation: added a refactoring plan and a feature/optimization roadmap,
+  refreshed the verification baseline, and aligned the architecture, testing,
+  parity, and source-map documents with the `26.20.0` sources.
+
 - Added `--rescan-archives` to `metadata`, `scan --json`, and `analyze --json`.
   It rebuilds archive indexes only and leaves MediaInfo, checksums, and torrent
   metadata unchanged. It requires `--scan-archives` or `--all`.
