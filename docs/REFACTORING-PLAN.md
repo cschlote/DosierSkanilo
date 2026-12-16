@@ -47,9 +47,8 @@ Completed splits that this plan builds on:
 
 ## Principles
 
-- Close the 26.21.1 unit failure first. Do not start a split on a red gate;
-  the baseline for every package is a passing suite at or above 90.00 %
-  coverage.
+- The 26.21.1 unit failure is fixed. Every package starts and finishes on a
+  passing suite at or above 90.00 % coverage.
 - One work package per `refactor/...` branch and one thematic commit series.
 - Move code before changing it. Do not combine a split with a behavior fix,
   performance change, or schema change.
