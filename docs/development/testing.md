@@ -102,13 +102,17 @@ metadata. The build must complete without missing-symbol or broken-link errors.
 
 ## Current baseline
 
-The 2026-12-13 audit recorded 288 unit tests: 287 passing and one
-environment-dependent failure. The failure is in `getMediaTypeSignature`,
-which expects the audio duration `38 s 217 ms` while the installed MediaInfo
-library reports `38 s 160 ms` for `test/dummy-audio-file.mp3`. Coverage from
-that run was 90.20 %, above the 85.00 % gate. `scripts/test-cli.sh` passed.
-Closing the unit failure and refreshing this baseline is the first item in
-[ROADMAP.md](../ROADMAP.md).
+The 2026-12-16 full gate (`DC=ldc2 ./scripts/test.sh`) passed with 288 unit
+tests, 90.58 % coverage, and passing `scripts/test-cli.sh` integration checks.
+`getMediaTypeSignature` reads `getMediaInfoVersion()` and hard-compares the
+version-specific MP3 duration expectation: MediaInfo 26.10 and newer report
+`38 s 160 ms` because the library honors Xing/gapless data, while older
+versions report `38 s 217 ms`. A library behavior change is expected to fail
+the test and trigger a deliberate update.
+
+The 2026-12-13 audit had recorded the same 288 tests with one failing
+MediaInfo assertion and 90.20 % coverage; that failure is fixed. The next
+items in [ROADMAP.md](../ROADMAP.md) cover parity evidence and CI authority.
 
 ### 2026-11-10 review remediation
 

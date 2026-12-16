@@ -885,10 +885,37 @@ unittest
 	assert(sig1 is null);
 
 	auto sig2 = getMediaTypeSignature("test/dummy-audio-file.mp3");
+	/* MediaInfo 26.10 changed MP3 duration reporting to honor Xing/gapless
+	 * data. Older libraries estimate it from the average bitrate. Pick the
+	 * exact expected value for the installed library instead of accepting a
+	 * range; a future behavior change should surface as a deliberate update. */
+	const mediaInfoVersion = getMediaInfoVersion();
+	const versionMarker = "MediaInfoLib - v";
+	const markerIndex = mediaInfoVersion.indexOf(versionMarker);
+	assert(markerIndex >= 0, mediaInfoVersion);
+	const versionParts = mediaInfoVersion[
+		markerIndex + versionMarker.length .. $].split(".");
+	assert(versionParts.length >= 2, mediaInfoVersion);
+	int leadingInt(string text)
+	{
+		size_t length;
+		while (length < text.length && text[length] >= '0'
+			&& text[length] <= '9')
+			++length;
+		assert(length > 0, mediaInfoVersion);
+		return text[0 .. length].to!int;
+	}
+	const majorVersion = leadingInt(versionParts[0]);
+	const minorVersion = leadingInt(versionParts[1]);
+	const usesXingDuration = majorVersion > 26
+		|| (majorVersion == 26 && minorVersion >= 10);
+	const expectedAudioDuration = usesXingDuration ? "38 s 160 ms"
+		: "38 s 217 ms";
 	auto sig2ref = new MediaInfoSig(
 		[],
 		[],
-		[new MediaInfoAudio(0, "", "MPEG Audio", 2, 170_091, "38 s 217 ms")],
+		[new MediaInfoAudio(0, "", "MPEG Audio", 2, 170_091,
+			expectedAudioDuration)],
 		[]);
 	assert(sig2 == sig2ref, "Expected: %s, got: %s".format(sig2ref, sig2));
 

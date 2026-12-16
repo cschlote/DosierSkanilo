@@ -25,23 +25,17 @@ feature and optimization lists that used to live in `TODO.md`.
 Purpose: make the verification story match the released code before adding
 new format or query work.
 
-### 26.21.1 Restore a green unit gate
+### 26.21.1 Restore a green unit gate (done)
 
-The 2026-12-13 audit found one environment-dependent failure:
-`getMediaTypeSignature` expects the audio duration `38 s 217 ms`, while the
-installed MediaInfo library reports `38 s 160 ms` for the checked-in fixture.
-The remaining 287 tests pass and coverage is 90.20 %.
+Completed on 2026-12-16. The 2026-12-13 audit found one environment-dependent
+failure: `getMediaTypeSignature` expected the audio duration `38 s 217 ms`,
+while MediaInfo 26.10 reports `38 s 160 ms` for the checked-in VBR MP3.
 
-Actions:
-
-- Replace the exact duration string assertion with a bounded comparison
-  (format, channels, bit rate, and duration tolerance), or refresh the
-  fixture and expected value together.
-- Record the MediaInfo library version used for the baseline.
-- Re-run `DC=ldc2 ./scripts/test.sh` and record the new count and coverage.
-
-Acceptance: 288 tests pass, coverage stays at or above 90.00 %, and the
-baseline in `docs/development/testing.md` matches the command output.
+The test now reads `getMediaInfoVersion()` and hard-compares the exact
+expected value for the installed library: `38 s 160 ms` for MediaInfo 26.10
+and newer, `38 s 217 ms` for older versions. A future behavior change should
+still fail the test and require a deliberate update. The full gate passed with
+288 tests, 90.58 % coverage, and passing CLI integration checks.
 
 ### 26.21.2 Finish the operation parity evidence
 
@@ -85,6 +79,61 @@ Actions:
   internal documentation links (F-12).
 - State `info` root discovery explicitly in README if the current sentence is
   still easy to miss (F-10).
+
+## Milestone 26.22: MediaInfo extractor-version migration
+
+Purpose: refresh stored MediaInfo data selectively when the installed
+MediaInfo library changes, without forcing a full manual `--rescan-media-info`
+run over an entire repository.
+
+Current foundation:
+
+- `getMediaInfoVersion()` returns the runtime library version.
+- JSON v5 stores one catalog-level `mediaInfoVersion` and refreshes it on
+  every catalog write.
+- SQLite stores `repository.media_info_version` (currently written on JSON
+  import only), and the schema already has `media_signatures.extractor_version`
+  and `metadata_status.extractor_version`.
+- MediaInfo writes currently leave both per-blob version columns empty, and
+  `metadataCompleted()` checks only the state. Archive indexes already compare
+  their extractor version in `archiveIndexCurrent()`.
+
+Design:
+
+- Record the current extractor version for every media-info result, including
+  empty results, in `metadata_status.extractor_version` and
+  `media_signatures.extractor_version`. No schema bump is required.
+- Treat a blob as stale when its stored version differs from the runtime
+  version or is missing. A `metadata --media-info` run selects missing and
+  stale blobs; `--rescan-media-info` still forces every selected blob.
+- Keep per-blob commits as the resume mechanism. A cancelled run leaves
+  completed blobs stamped with the new version; the next run automatically
+  selects only the remaining stale blobs. No explicit cursor is needed. Pause
+  and resume reuse the existing controlled operation checkpoints.
+- Update `repository.media_info_version` only when a run completes with all
+  selected blobs current; keep per-blob status authoritative when a run is
+  interrupted.
+- Preserve the version columns when duplicate analysis merges blobs.
+- On JSON import, seed `media_signatures.extractor_version` and the matching
+  `metadata_status` state from the wrapper `mediaInfoVersion` when present. A
+  missing version is stale.
+- JSON v5 has no per-blob version, so a catalog-level mismatch cannot prove
+  which records were already migrated after a partial save. Either keep JSON
+  migration explicit and non-resumable until JSON v6 adds a per-blob extractor
+  version, or design a sidecar progress journal. Do not claim resumability for
+  JSON without that evidence.
+- Report in `status` whether all media signatures match the runtime version or
+  how many are stale; keep the existing version line readable.
+
+Acceptance:
+
+- A repository stamped with an older version re-reads only stale blobs on
+  `metadata --media-info`, keeps matching blobs untouched, and updates the
+  version columns for completed and empty results.
+- Cancelling or pausing between blob batches and running again finishes the
+  remaining stale blobs without re-reading completed ones.
+- JSON and SQLite import/export tests cover the stored version and the
+  migration selection; archive-member media results follow a documented rule.
 
 ## Milestone 27.0: One persisted format baseline
 
@@ -224,6 +273,7 @@ manual.
 | P0 | Parity stamp and metadata parity test | 26.21.2 | M | Low |
 | P0 | CI authority decision | 26.21.3 | S | Low |
 | P1 | Legacy format cut | 27.0 | L | High |
+| P1 | MediaInfo extractor-version migration | 26.22 | M | Medium |
 | P1 | JSON memory guard or streaming index | 27.x | M-L | Medium |
 | P1 | Bounded archive-member pages | 27.x | M | Medium |
 | P2 | Concurrent read/write measurement | 26.21.4 | S | Low |

@@ -8,20 +8,17 @@ are listed in [`CHANGELOG.md`](CHANGELOG.md). Historical implementation
 records remain in [`docs/SQLITE-IMPLEMENTATION-PLAN.md`](docs/SQLITE-IMPLEMENTATION-PLAN.md)
 and [`docs/reviews/`](docs/reviews/).
 
-## Current status (2026-12-13)
+## Current status (2026-12-16)
 
-- Version `26.20.0`; branch `testing` at `de790fe` (`26.20.0-7-gde790fe`).
-- Unit suite: 288 tests, 287 passing and 1 failing. The failure is
-  environment-dependent: `getMediaTypeSignature` expects the audio duration
-  `38 s 217 ms`, while the installed MediaInfo library reports `38 s 160 ms`
-  for the checked-in fixture.
-- Coverage: 90.20 % from `dub test -b unittest-cov`; `scripts/test.sh` keeps
-  its 85.00 % gate.
-- CLI integration: `./scripts/test-cli.sh` passed on 2026-12-13.
-- The full `scripts/test.sh` gate currently stops at the failing unit test
-  before it reaches the CLI and coverage checks.
-- `scripts/lint.sh` and `scripts/build-docs.sh` were not part of the
-  2026-12-13 audit.
+- Version `26.20.0`; branch `testing` at `ebc85f1` plus the MediaInfo test
+  portability fix (`26.20.0-9-gebc85f1`).
+- Unit suite: 288 tests, all passing. The MediaInfo test now selects the exact
+  expected MP3 duration for the installed library version (`38 s 160 ms` for
+  MediaInfo 26.10 and newer, `38 s 217 ms` for older versions).
+- Coverage: 90.58 %; `scripts/test.sh` keeps its 85.00 % gate and passed
+  together with `scripts/test-cli.sh` on 2026-12-16.
+- `scripts/lint.sh` passed; `scripts/build-docs.sh` was not re-run because the
+  change adds no public declarations.
 - The catalog contract, SQLite repository, JSON backend, operation API,
   archive support, and release automation described in the architecture docs
   are implemented. The open work is evidence, cleanup, scale, and optional
@@ -29,9 +26,12 @@ and [`docs/reviews/`](docs/reviews/).
 
 ## Active plans
 
-- **26.21 stabilization:** green unit gate, refreshed verification evidence,
-  CI authority decision, metadata parity, rescan matrix, and read/write
-  measurements. See [`docs/ROADMAP.md`](docs/ROADMAP.md#milestone-2621-stabilize-and-close-evidence-gaps).
+- **26.21 stabilization:** refreshed verification evidence, CI authority
+  decision, metadata parity, rescan matrix, and read/write measurements. See
+  [`docs/ROADMAP.md`](docs/ROADMAP.md#milestone-2621-stabilize-and-close-evidence-gaps).
+- **26.22 MediaInfo migration:** selective per-blob refresh after a MediaInfo
+  library version change, resumable at blob granularity. See
+  [`docs/ROADMAP.md`](docs/ROADMAP.md#milestone-2622-mediainfo-extractor-version-migration).
 - **27.0 format cut:** one JSON baseline, one SQLite baseline, removal of
   legacy migrations and deprecated entry points. See
   [`docs/ROADMAP.md`](docs/ROADMAP.md#milestone-270-one-persisted-format-baseline).
@@ -39,19 +39,20 @@ and [`docs/reviews/`](docs/reviews/).
   the operation runner, decompose the CLI, and split the remaining repository
   pipelines. See [`docs/REFACTORING-PLAN.md`](docs/REFACTORING-PLAN.md).
 
-## Consistency audit (2026-12-13)
+## Consistency audit (2026-12-13, updated 2026-12-16)
 
 | Finding | Evidence | Action |
 | --- | --- | --- |
-| Unit baseline was stale | `testing.md` said 274 tests / 89.3 %; TODO said 287 / 90.5 % | Recorded 288 tests, 287 pass, 1 fail, 90.20 % |
+| Unit baseline was stale | `testing.md` said 274 tests / 89.3 %; TODO said 287 / 90.5 % | Recorded 288 tests and 90.58 % coverage on 2026-12-16 |
 | Coverage gate undocumented | `scripts/test.sh` enforces 85.00 % | Added to the testing baseline |
-| One test is environment-dependent | MediaInfo duration differs from the hardcoded value | Fix in 26.21.1 |
+| One test was environment-dependent | MediaInfo duration differed from the hardcoded value | Fixed: version-aware exact expectation and green full gate |
 | TODO lagged releases | 26.19.0 and 26.20.0 are released but TODO stopped at 26.18.0 | Rebased TODO on 26.20.0 |
 | Parity stamp was stale | `OPERATION-PARITY.md` names 26.18.0 and 280 tests | Refresh stamp and checklist in 26.21.2 |
 | GitHub CI is disabled | `gh workflow list` reports `disabled_manually` | Decide authority in 26.21.3 |
 | Testing guide overstates GitHub CI | It says GitHub Actions runs jobs | Align with the CI decision |
 | Architecture still describes WP-13 as in progress | `ARCHITECTURE.md` says the interface is being introduced | Updated to the implemented state |
 | README source map omitted the SQLite adapter | `sqlitecatalogbackend.d` was not listed | Added the current adapter and support modules |
+| MediaInfo version detection is absent | Per-blob version columns exist but stay empty; only archive indexes compare versions | Planned as milestone 26.22 |
 | Review 2026-11-22 is partly obsolete | F-02 partly open; F-03, F-04, F-07, F-08, F-09, F-10 fixed | Remaining items are carried into the roadmap |
 
 The review findings that remain open are F-01 (persistence entry-point
@@ -62,9 +63,9 @@ F-12 are handled by the 26.21 and 28 milestones.
 
 ## Near-term checklist (26.21)
 
-- [ ] Fix the MediaInfo duration assertion and restore a green unit gate.
-- [ ] Re-run the full gate and record the unit count, coverage, CLI result,
-      lint result, and Ddoc result.
+- [x] Fix the MediaInfo duration assertion and restore a green unit gate.
+- [x] Re-run the full gate and record the unit count, coverage, and CLI result
+      (288 passed, 90.58 %, CLI passed on 2026-12-16).
 - [ ] Add JSON/SQLite metadata parity checks for the synthetic corpus.
 - [ ] Add the rescan matrix: shallow, deep, limit, resume, archive-only.
 - [ ] Refresh the `OPERATION-PARITY.md` stamp and execute or explicitly

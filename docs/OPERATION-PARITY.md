@@ -112,11 +112,11 @@ Recorded against the backend repository state at the time of verification.
 | Field | Value |
 | --- | --- |
 | Backend branch | `testing` |
-| Backend commit | `de790fe` |
+| Backend commit | `ebc85f1` plus MediaInfo test portability fix |
 | Backend version | `26.20.0` |
-| Verification date | 2026-12-13 |
-| Backend unit tests | 288 (287 passing, 1 environment-dependent failure) |
-| Backend coverage | 90.20 % (audit run) |
+| Verification date | 2026-12-16 |
+| Backend unit tests | 288 (all passing) |
+| Backend coverage | 90.58 % (full-gate run) |
 | GUI unit tests | 80 (last reported, not re-run in this audit) |
 | GUI coverage | 36.66 % (last reported) |
 | Manual GUI checklist | Not yet executed |
