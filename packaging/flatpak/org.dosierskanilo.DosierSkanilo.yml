@@ -58,4 +58,4 @@ modules:
     sources:
       - type: archive
         url: https://github.com/cschlote/DosierSkanilo/archive/refs/tags/v26.21.0.tar.gz
-        sha256: SKIP
+        sha256: 59da2065301ec150ac78b4d533d5f07c3137cdb380f2d6f14859844079a7db91
