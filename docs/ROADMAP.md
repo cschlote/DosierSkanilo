@@ -82,19 +82,21 @@ Actions:
   (review 2026-11-22, F-11). Cover a long read during a metadata write and a
   write while GUI-style pages are read. See
   [BENCHMARKS.md](BENCHMARKS.md#concurrent-sqlite-reads-and-writes).
-- [ ] Measure one-row MediaInfo/archive/torrent detail loading; the 250-row
+- [x] Measure one-row MediaInfo/archive/torrent detail loading; the 250-row
   unfiltered and path-filtered page paths are covered by the concurrency
   benchmark.
-- [ ] Add a documentation check that fails on missing module headers or broken
+- [x] Add a documentation check that fails on missing module headers or broken
   internal documentation links (F-12).
 - [x] State `info` root discovery explicitly in README if the current sentence
   is still easy to miss (F-10).
 
 ## Milestone 26.22: MediaInfo extractor-version migration
 
-Status: SQLite per-blob migration is implemented on `testing`; JSON v5 still
-has only the catalog-level version and reports stale status but cannot skip
-already-migrated records after a partial save.
+Status: complete. SQLite per-blob migration is implemented; JSON v5 keeps the
+catalog-level version, reports stale status, and requires an explicit
+`--rescan-media-info` because it cannot skip already-migrated records after a
+partial save. Per-blob JSON extractor versions are deferred to a later JSON
+format version.
 
 Purpose: refresh stored MediaInfo data selectively when the installed
 MediaInfo library changes, without forcing a full manual `--rescan-media-info`

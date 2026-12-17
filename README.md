@@ -180,9 +180,11 @@ combines the inventory with a metadata run.
 `metadata` never walks the directory tree. It processes the blobs that are
 already cataloged and fills in the selected extractors: `--checksums` (MD5,
 SHA1, XXH64), `--file-types`, `--media-info`, `--scan-archives` (repeat for a
-deep scan), and `--scan-torrents`. Existing values are kept, except that
-MediaInfo results from an older library version are refreshed selectively;
-`--rescan-media-info` forces MediaInfo and the archive index again. Use
+deep scan), and `--scan-torrents`. Existing values are kept; in SQLite
+repositories, MediaInfo results from an older library version are refreshed
+selectively, while JSON v5 catalogs use a catalog-wide version and need
+`--rescan-media-info` for a full refresh. `--rescan-media-info` also forces
+MediaInfo and the archive index again. Use
 `--rescan-archives` to rebuild only the archive indexes and leave MediaInfo and
 other values alone; it requires `--scan-archives` or `--all`. `--only PATH`
 restricts a run to one repository file, and `--archive-limit N` stops an

@@ -13,15 +13,17 @@ They represent the functional evolution and are intentionally summarized.
   unittests into child test modules and split `SqliteCatalogBackend` into five
   mixin modules; public classes and import paths are unchanged.
 
-- Tests/tooling: added a concurrent SQLite reader/writer benchmark and a
-  long-read snapshot regression test; recorded 250-row page baselines in
-  `docs/BENCHMARKS.md`.
+- Tests/tooling: added a concurrent SQLite reader/writer benchmark, a
+  long-read snapshot regression test, and a one-row detail-loading benchmark;
+  recorded page and detail baselines in `docs/BENCHMARKS.md` and added
+  `scripts/check-docs.sh` to lint module headers and internal links.
 
 - MediaInfo metadata now records the library version per blob. A
   `metadata --media-info` run refreshes missing and outdated MediaInfo results
-  selectively, interrupted runs resume with the remaining stale blobs, JSON
-  import seeds the stored version, and `status` reports the stale MediaInfo
-  count.
+  selectively in SQLite repositories, interrupted runs resume with the
+  remaining stale blobs, JSON import seeds the stored version, and `status`
+  reports the stale MediaInfo count. JSON v5 catalogs use a catalog-level
+  version and require an explicit `--rescan-media-info` for a full refresh.
 
 ## Release 26.21.0 - 2026-12-17
 
