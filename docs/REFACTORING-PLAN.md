@@ -74,7 +74,8 @@ parser/progress unittests into child test modules; R-02 split
 `sqlitecatalogbackend.d` assembly and factories; R-03 was satisfied by the
 test extraction (`operationrunner.d` is about 650 lines); R-04 split CLI
 progress output, settings diagnostics, and query output into dedicated
-modules.
+modules; R-05 split metadata selection, worker execution, and persistence
+modules and moved archive indexing helpers and tests out of `blobarchives.d`.
 
 ### R-01: Extract adapter test modules (done)
 
@@ -153,7 +154,7 @@ The implementation split `progressoutput.d`, `settings.d`, and `queryoutput.d`
 out of the CLI modules; `main.d` is about 1,150 lines and `parser.d` about 600
 lines.
 
-### R-05: Split the remaining repository pipelines (medium)
+### R-05: Split the remaining repository pipelines (done)
 
 Split the metadata and archive indexing pipelines along their data flow:
 
