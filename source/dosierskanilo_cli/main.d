@@ -1373,6 +1373,8 @@ void executeCatalogStatus(CatalogBackend backend, ArgsArray options)
 			cast(long) status.fileTypeBlobCount);
 		document["media"] = JSONValue(
 			cast(long) status.mediaBlobCount);
+		document["staleMedia"] = JSONValue(
+			cast(long) status.staleMediaBlobCount);
 		document["archives"] = JSONValue(
 			cast(long) status.archiveBlobCount);
 		document["torrents"] = JSONValue(
@@ -1430,6 +1432,9 @@ void executeCatalogStatus(CatalogBackend backend, ArgsArray options)
 	logFLine("  Checksums: %s", formatProgressCount(status.checksumBlobCount));
 	logFLine("  File types: %s", formatProgressCount(status.fileTypeBlobCount));
 	logFLine("  Media info: %s", formatProgressCount(status.mediaBlobCount));
+	if (status.staleMediaBlobCount > 0)
+		logFLine("  Stale media info: %s",
+			formatProgressCount(status.staleMediaBlobCount));
 	logFLine("  Archives: %s", formatProgressCount(status.archiveBlobCount));
 	logFLine("  Torrents: %s", formatProgressCount(status.torrentBlobCount));
 	logFLine("  Duplicate groups: %s",

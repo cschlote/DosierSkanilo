@@ -203,6 +203,14 @@ It prevents unnecessary rescans and makes a forced rescan explicit. It is more
 precise than using only `null` and empty arrays as the JSON model currently
 does.
 
+For MediaInfo, `metadata_status.extractor_version` and
+`media_signatures.extractor_version` store the library version that produced
+the result. A `metadata --media-info` run selects missing results and results
+whose stored version differs from the runtime version. Completed blobs are
+committed individually, so an interrupted run resumes with the remaining stale
+blobs; `--rescan-media-info` still forces matching results too. JSON imports
+seed the per-blob version from the catalog-level `mediaInfoVersion`.
+
 ## JSON Import and Export
 
 The `.dosierskanilo` SQLite repository is the normal working storage for new

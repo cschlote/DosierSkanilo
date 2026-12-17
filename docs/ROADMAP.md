@@ -90,6 +90,10 @@ Actions:
 
 ## Milestone 26.22: MediaInfo extractor-version migration
 
+Status: SQLite per-blob migration is implemented on `testing`; JSON v5 still
+has only the catalog-level version and reports stale status but cannot skip
+already-migrated records after a partial save.
+
 Purpose: refresh stored MediaInfo data selectively when the installed
 MediaInfo library changes, without forcing a full manual `--rescan-media-info`
 run over an entire repository.

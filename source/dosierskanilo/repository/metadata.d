@@ -23,7 +23,8 @@ import dosierarkivo.archive : archiveIndexVersion,
     appendArchiveVirtualPath, archivePathSeparator, escapeArchiveVirtualPath,
     nativePathToStoragePath, normalizeArchiveEntryPath,
     parseArchiveVirtualPath;
-import dosierskanilo.metadata.mediainfosig : MediaInfoSig;
+import dosierskanilo.metadata.mediainfosig : MediaInfoSig,
+    mediaInfoRuntimeVersion;
 import dosierskanilo.metadata.torrentinfo : TorrentInfo;
 import dosierskanilo.model.archivespec : ArchiveSpec;
 import dosierskanilo.model.namedbinaryblob;
@@ -93,6 +94,10 @@ private class MetadataWorkItem
     bool doFileType;
     /// Whether media information should be extracted for this blob.
     bool doMediaInfo;
+    /// Whether the stored MediaInfo result predates the current runtime version.
+    bool mediaInfoStale;
+    /// MediaInfo runtime version stamped on completed media-info work.
+    string mediaInfoVersion;
     /// Whether archive contents should be indexed for this blob.
     bool doArchives;
     /// Whether torrent metadata should be parsed for this blob.
@@ -220,7 +225,10 @@ private void runMetadataWork(MetadataWorkItem item)
         if (cancelled())
             return;
         item.executed = true;
-        attempt("media_info", { updateMediaInfo(item.blob, item.options.rescan); });
+        attempt("media_info", {
+            updateMediaInfo(item.blob,
+                item.options.rescan || item.mediaInfoStale);
+        });
         item.mediaInfoDone = !item.cancelled;
     }
     if (cancelled())
@@ -426,6 +434,24 @@ private void commitMetadataWork(ref Database db, scope void delegate() work)
 private void finalizeMetadataRun(ref Database db, MetadataScanOptions options,
     bool completed)
 {
+    Nullable!string completedMediaVersion;
+    if (completed && options.extractMediaInfo && options.filePath.empty)
+    {
+        const auto currentVersion = mediaInfoRuntimeVersion();
+        if (currentVersion.length > 0
+            && allMediaInfoCurrent(db, currentVersion))
+            completedMediaVersion = currentVersion;
+    }
+    void touchRepository()
+    {
+        if (completedMediaVersion.isNull)
+            db.execute("UPDATE repository SET updated_at = ? WHERE id = 1",
+                currentTimestamp());
+        else
+            db.execute("UPDATE repository SET updated_at = ?, "
+                ~ "media_info_version = ? WHERE id = 1",
+                currentTimestamp(), completedMediaVersion);
+    }
     if (completed && options.scanArchives)
     {
         db.execute("BEGIN IMMEDIATE");
@@ -433,8 +459,7 @@ private void finalizeMetadataRun(ref Database db, MetadataScanOptions options,
         {
             resolveArchiveMemberBlobLinks(db);
             deleteUnreachableBlobs(db);
-            db.execute("UPDATE repository SET updated_at = ? WHERE id = 1",
-                currentTimestamp());
+            touchRepository();
             db.execute("COMMIT");
         }
         catch (Exception failure)
@@ -451,8 +476,7 @@ private void finalizeMetadataRun(ref Database db, MetadataScanOptions options,
     /* Metadata rewrites file_refs for archive members, so cursors issued
      * before this run must become invalid even though sourceVersion only
      * reads repository.updated_at. */
-    db.execute("UPDATE repository SET updated_at = ? WHERE id = 1",
-        currentTimestamp());
+    touchRepository();
 }
 
 /** Run the selected metadata jobs with per-blob commits.
@@ -481,6 +505,7 @@ MetadataSummary updateRepositoryMetadata(ref Database db, string rootPath,
     }
 
     MetadataSummary summary;
+    const string mediaInfoVersion = mediaInfoRuntimeVersion();
     foreach (blobId; metadataBlobIds(db, options.filePath))
     {
         auto blob = loadBlob(db, rootPath, blobId);
@@ -531,24 +556,27 @@ MetadataSummary updateRepositoryMetadata(ref Database db, string rootPath,
         }
 
         if (options.extractMediaInfo && (options.rescan
-            || !metadataCompleted(db, blobId, "media_info")))
+            || !mediaInfoCurrent(db, blobId, mediaInfoVersion)))
         {
-            setMetadataStatus(db, blobId, "media_info", "pending", "");
+            const bool mediaInfoStale = !mediaInfoCurrent(db, blobId,
+                mediaInfoVersion);
+            setMediaInfoStatus(db, blobId, "pending", "");
             try
             {
-                updateMediaInfo(blob, options.rescan);
+                updateMediaInfo(blob, options.rescan || mediaInfoStale);
                 commitMetadataWork(db, {
-                    persistMediaInfo(db, blobId, blob.mediaInfoSig);
-                    setMetadataStatus(db, blobId, "media_info", metadataState(
+                    persistMediaInfo(db, blobId, blob.mediaInfoSig,
+                        mediaInfoVersion);
+                    setMediaInfoStatus(db, blobId, metadataState(
                         blob.mediaInfoSig !is null && !blob.mediaInfoSig.empty),
-                        "");
+                        "", mediaInfoVersion);
                 });
                 if (blob.mediaInfoSig !is null && !blob.mediaInfoSig.empty)
                     summary.mediaInfoUpdated++;
             }
             catch (Exception ex)
             {
-                setMetadataStatus(db, blobId, "media_info", "failed", ex.msg);
+                setMediaInfoStatus(db, blobId, "failed", ex.msg);
                 summary.failed++;
             }
         }
@@ -566,7 +594,8 @@ MetadataSummary updateRepositoryMetadata(ref Database db, string rootPath,
                     options.archiveBulkMode, options.archiveChunkBytes);
                 commitMetadataWork(db, {
                     persistArchives(db, blobId, blob.archiveSpecs,
-                        options.deepArchiveScan, summary);
+                        options.deepArchiveScan, summary,
+                        false, 0, false, mediaInfoVersion);
                     persistArchivePassword(db, blobId, blob.archivePassword);
                     /* persistArchives already stores "empty"/"completed". */
                     if (blob.archiveSpecs is null)
@@ -650,6 +679,7 @@ MetadataExecutionResult updateRepositoryMetadataControlled(ref Database db,
     if (batchSize == 0)
         batchSize = 1;
     auto phases = metadataPhases(options);
+    const string mediaInfoVersion = mediaInfoRuntimeVersion();
     size_t nextIndex;
 
     while (nextIndex < blobIds.length)
@@ -681,13 +711,16 @@ MetadataExecutionResult updateRepositoryMetadataControlled(ref Database db,
             item.operationId = operationId;
             item.progressCompleted = cast(ulong) nextIndex;
             item.progressTotal = cast(ulong) blobIds.length;
+            item.mediaInfoVersion = mediaInfoVersion;
             item.doChecksums = options.calculateChecksums
                 && !blob.checkSums.hasDigests;
             item.doFileType = options.detectFileTypes
                 && blob.fileType.length == 0
                 && !metadataCompleted(db, blobId, "file_type");
+            item.mediaInfoStale = options.extractMediaInfo
+                && !mediaInfoCurrent(db, blobId, mediaInfoVersion);
             item.doMediaInfo = options.extractMediaInfo
-                && (options.rescan || !metadataCompleted(db, blobId, "media_info"));
+                && (options.rescan || item.mediaInfoStale);
             item.doArchives = options.scanArchives
                 && (options.archiveRescan() || !metadataCompleted(db, blobId, "archives")
                     || !archiveIndexCurrent(db, blobId,
@@ -1005,6 +1038,129 @@ unittest
     assert(execution.summary.torrentsUpdated == 0);
 }
 
+@("MediaInfo extractor version migrates stale blobs and resumes")
+unittest
+{
+    import std.file : copy, exists, getSize, mkdirRecurse, rmdirRecurse,
+        tempDir, write;
+    import std.uuid : randomUUID;
+    import dosierskanilo.testdata : ensureSyntheticTestCatalog;
+
+    const currentVersion = mediaInfoRuntimeVersion();
+    assert(currentVersion.length > 0,
+        "MediaInfo library version must be available for the migration test");
+    auto fixture = ensureSyntheticTestCatalog();
+    const sourceAudio = buildPath(fixture.catalogRoot, "media", "tone.wav");
+    const root = buildPath(tempDir(), "metadataversion-"
+        ~ randomUUID().toString());
+    mkdirRecurse(root);
+    scope (exit)
+        if (exists(root))
+            rmdirRecurse(root);
+
+    auto db = Database(":memory:");
+    migrate(db, "2026-01-01T00:00:00");
+    db.execute("INSERT INTO repository (id, root_path, schema_version, "
+        ~ "created_at, updated_at) VALUES (1, ?, ?, ?, ?)",
+        root, cast(long) currentRepositorySchemaVersion,
+        "2026-01-01T00:00:00", "2026-01-01T00:00:00");
+    string[] relativePaths;
+    foreach (index; 0 .. 6)
+    {
+        const name = "track-" ~ index.to!string ~ ".wav";
+        copy(sourceAudio, buildPath(root, name));
+        relativePaths ~= name;
+    }
+    foreach (index; 0 .. 2)
+    {
+        const name = "notes-" ~ index.to!string ~ ".txt";
+        write(buildPath(root, name), "plain text");
+        relativePaths ~= name;
+    }
+    foreach (index, relativePath; relativePaths)
+    {
+        const long id = cast(long) index + 1;
+        db.execute("INSERT INTO blobs (id, file_size) VALUES (?, ?)",
+            id, cast(long) getSize(buildPath(root, relativePath)));
+        db.execute("INSERT INTO file_refs (id, blob_id, directory_id, "
+            ~ "relative_path, time_last_modified, exists_on_disk, last_seen_at) "
+            ~ "VALUES (?, ?, NULL, ?, '2026-01-01T00:00:00', 1, ?)",
+            id, id, relativePath, "2026-01-01T00:00:00");
+    }
+
+    MetadataScanOptions options;
+    options.extractMediaInfo = true;
+    options.threads = 1;
+    auto first = updateRepositoryMetadataControlled(db, root, options,
+        new OperationControl(), 10);
+    assert(!first.cancelled);
+    assert(first.summary.mediaInfoUpdated == 6);
+    assert(first.summary.failed == 0);
+    assert(db.execute("SELECT COALESCE(media_info_version, '') FROM repository "
+        ~ "WHERE id = 1").oneValue!string == currentVersion);
+
+    auto statusCount = (string storedVersion) {
+        return db.execute("SELECT count(*) FROM metadata_status "
+            ~ "WHERE metadata_kind = 'media_info' AND state IN "
+            ~ "('completed','empty') AND extractor_version = ?", storedVersion)
+            .oneValue!long;
+    };
+    assert(statusCount(currentVersion) == 8);
+    assert(db.execute("SELECT count(*) FROM media_signatures "
+        ~ "WHERE extractor_version = ?", currentVersion).oneValue!long == 6);
+    assert(db.execute("SELECT state FROM metadata_status WHERE blob_id = 7 "
+        ~ "AND metadata_kind = 'media_info'").oneValue!string == "empty");
+
+    /* Mark every result stale and cancel after the first committed batch. */
+    db.execute("UPDATE metadata_status SET extractor_version = 'old-version' "
+        ~ "WHERE metadata_kind = 'media_info'");
+    db.execute("UPDATE repository SET media_info_version = NULL WHERE id = 1");
+    OperationControl control;
+    control = new OperationControl((OperationProgress event) {
+        if (event.phase == OperationPhase.discovering
+            && event.completed == 4)
+            control.requestCancellation();
+    });
+    auto partial = updateRepositoryMetadataControlled(db, root, options,
+        control, 11);
+    assert(partial.cancelled);
+    assert(partial.committed);
+    assert(partial.summary.mediaInfoUpdated == 4,
+        partial.summary.mediaInfoUpdated.to!string);
+    assert(statusCount(currentVersion) == 4);
+    assert(statusCount("old-version") == 4);
+    assert(db.execute("SELECT COALESCE(media_info_version, '') FROM repository "
+        ~ "WHERE id = 1").oneValue!string == "");
+
+    /* The next run processes only the remaining stale blobs. */
+    auto resumed = updateRepositoryMetadataControlled(db, root, options,
+        new OperationControl(), 12);
+    assert(!resumed.cancelled);
+    assert(resumed.summary.mediaInfoUpdated == 2,
+        resumed.summary.mediaInfoUpdated.to!string);
+    assert(statusCount(currentVersion) == 8);
+    assert(db.execute("SELECT COALESCE(media_info_version, '') FROM repository "
+        ~ "WHERE id = 1").oneValue!string == currentVersion);
+
+    auto unchanged = updateRepositoryMetadataControlled(db, root, options,
+        new OperationControl(), 13);
+    assert(unchanged.summary.mediaInfoUpdated == 0);
+
+    /* One stale blob is refreshed without touching current blobs. */
+    db.execute("UPDATE metadata_status SET extractor_version = 'old-version' "
+        ~ "WHERE metadata_kind = 'media_info' AND blob_id = 1");
+    auto selective = updateRepositoryMetadataControlled(db, root, options,
+        new OperationControl(), 14);
+    assert(selective.summary.mediaInfoUpdated == 1);
+    assert(statusCount(currentVersion) == 8);
+
+    /* An explicit media-info rescan still refreshes current results. */
+    options.rescan = true;
+    auto forced = updateRepositoryMetadataControlled(db, root, options,
+        new OperationControl(), 15);
+    assert(forced.summary.mediaInfoUpdated == 6);
+}
+
 @("updateRepositoryMetadata archives and torrents")
 unittest
 {
@@ -1128,6 +1284,7 @@ private void processMetadataBatch(ref Database db, string rootPath,
     MetadataScanOptions options, long[] blobIds, ref MetadataSummary summary)
 {
     MetadataWorkItem[] items;
+    const string mediaInfoVersion = mediaInfoRuntimeVersion();
     foreach (blobId; blobIds)
     {
         auto blob = loadBlob(db, rootPath, blobId);
@@ -1138,11 +1295,14 @@ private void processMetadataBatch(ref Database db, string rootPath,
         item.blobId = blobId;
         item.blob = blob;
         item.options = options;
+        item.mediaInfoVersion = mediaInfoVersion;
         item.doChecksums = options.calculateChecksums && !blob.checkSums.hasDigests;
         item.doFileType = options.detectFileTypes && blob.fileType.length == 0
             && !metadataCompleted(db, blobId, "file_type");
+        item.mediaInfoStale = options.extractMediaInfo
+            && !mediaInfoCurrent(db, blobId, mediaInfoVersion);
         item.doMediaInfo = options.extractMediaInfo
-            && (options.rescan || !metadataCompleted(db, blobId, "media_info"));
+            && (options.rescan || item.mediaInfoStale);
         item.doArchives = options.scanArchives
             && (options.archiveRescan() || !metadataCompleted(db, blobId, "archives")
                 || !archiveIndexCurrent(db, blobId,
@@ -1158,7 +1318,7 @@ private void processMetadataBatch(ref Database db, string rootPath,
         if (item.doFileType)
             setMetadataStatus(db, blobId, "file_type", "pending", "");
         if (item.doMediaInfo)
-            setMetadataStatus(db, blobId, "media_info", "pending", "");
+            setMediaInfoStatus(db, blobId, "pending", "");
         if (item.doArchives)
             setMetadataStatus(db, blobId, "archives", "pending", "");
         if (item.doTorrents)
@@ -1214,7 +1374,10 @@ private void persistMetadataWork(ref Database db, MetadataWorkItem item,
                 persistArchivePassword(db, item.blobId,
                     item.blob.archivePassword);
             const errorMessage = item.errors[kind];
-            setMetadataStatus(db, item.blobId, kind, "failed", errorMessage);
+            if (kind == "media_info")
+                setMediaInfoStatus(db, item.blobId, "failed", errorMessage);
+            else
+                setMetadataStatus(db, item.blobId, kind, "failed", errorMessage);
             summary.lastError = errorMessage.length > 0
                 ? kind ~ ": " ~ errorMessage : kind ~ " failed";
             summary.failed++;
@@ -1228,6 +1391,9 @@ private void persistMetadataWork(ref Database db, MetadataWorkItem item,
             if (!hasData)
                 setMetadataStatus(db, item.blobId, kind, "not_archive", "");
         }
+        else if (kind == "media_info")
+            setMediaInfoStatus(db, item.blobId, metadataState(hasData), "",
+                item.mediaInfoVersion);
         else
             setMetadataStatus(db, item.blobId, kind, metadataState(hasData), "");
         if (hasData)
@@ -1249,14 +1415,17 @@ private void persistMetadataWork(ref Database db, MetadataWorkItem item,
             item.blob.fileType, item.blobId); });
     finish("media_info", item.doMediaInfo && item.mediaInfoDone,
         item.blob.mediaInfoSig !is null && !item.blob.mediaInfoSig.empty,
-        { persistMediaInfo(db, item.blobId, item.blob.mediaInfoSig); });
+        {
+            persistMediaInfo(db, item.blobId, item.blob.mediaInfoSig,
+                item.mediaInfoVersion);
+        });
     finish("archives", item.doArchives && item.archivesDone,
         item.archivesPartial || item.blob.archiveSpecs !is null,
         {
             persistArchives(db, item.blobId, item.blob.archiveSpecs,
                 item.options.deepArchiveScan, summary,
                 item.archivesPartial, item.blob.archiveScanCursor,
-                item.archivesResumed);
+                item.archivesResumed, item.mediaInfoVersion);
             persistArchivePassword(db, item.blobId, item.blob.archivePassword);
         });
     finish("torrents", item.doTorrents && item.torrentsDone,
@@ -1387,6 +1556,36 @@ private void setMetadataStatus(ref Database db, long blobId, string kind,
         currentTimestamp(), errorMessage);
 }
 
+/** Insert or update a MediaInfo status row with its extractor version.
+ *
+ * An empty version keeps the previously stored extractor version, so pending
+ * and failed retries do not erase a valid stamp.
+ *
+ * Params:
+ *     db = Open repository database.
+ *     blobId = Stable repository ID of the blob.
+ *     state = Status value such as `pending`, `completed`, or `empty`.
+ *     errorMessage = Error text stored with the status, or an empty string.
+ *     extractorVersion = MediaInfo runtime version, or empty to preserve it.
+ */
+private void setMediaInfoStatus(ref Database db, long blobId, string state,
+    string errorMessage, string extractorVersion = "")
+{
+    Nullable!string extractorVersionValue;
+    if (extractorVersion.length > 0)
+        extractorVersionValue = extractorVersion;
+    db.execute("INSERT INTO metadata_status "
+        ~ "(blob_id, metadata_kind, state, extractor_version, scanned_at, "
+        ~ "error_message) VALUES (?, 'media_info', ?, ?, ?, ?) "
+        ~ "ON CONFLICT(blob_id, metadata_kind) DO UPDATE SET "
+        ~ "state = excluded.state, "
+        ~ "extractor_version = COALESCE(excluded.extractor_version, "
+        ~ "metadata_status.extractor_version), "
+        ~ "scanned_at = excluded.scanned_at, "
+        ~ "error_message = excluded.error_message", blobId, state, extractorVersionValue,
+        currentTimestamp(), errorMessage);
+}
+
 /** Return whether a metadata kind is already complete for a blob.
  *
  * States `completed` and `empty` count as complete; for archives the
@@ -1407,6 +1606,57 @@ private bool metadataCompleted(ref Database db, long blobId, string kind)
     auto state = result.front.peek!string(0);
     return state == "completed" || state == "empty"
         || (kind == "archives" && state == "not_archive");
+}
+
+/** Return whether stored MediaInfo data matches the runtime library version.
+ *
+ * A completed or empty media-info status is current only when its stored
+ * extractor version equals `currentVersion`. When the runtime version cannot
+ * be queried (`currentVersion` empty), fall back to the state check so an
+ * unavailable library does not invalidate the whole catalog.
+ *
+ * Params:
+ *     db = Open repository database.
+ *     blobId = Stable repository ID of the blob.
+ *     currentVersion = Runtime MediaInfo version, or an empty string.
+ * Returns: `true` when no MediaInfo extraction is needed for the version.
+ */
+private bool mediaInfoCurrent(ref Database db, long blobId,
+    string currentVersion)
+{
+    auto result = db.execute("SELECT state, extractor_version FROM metadata_status "
+        ~ "WHERE blob_id = ? AND metadata_kind = 'media_info'", blobId);
+    if (result.empty)
+        return false;
+    auto row = result.front;
+    const state = row.peek!string(0);
+    if (state != "completed" && state != "empty")
+        return false;
+    if (currentVersion.length == 0)
+        return true;
+    const stored = row.peek!(Nullable!string)(1);
+    return !stored.isNull && stored.get == currentVersion;
+}
+
+/** Return whether every physical blob has current MediaInfo status.
+ *
+ * Params:
+ *     db = Open repository database.
+ *     currentVersion = Runtime MediaInfo version; must not be empty.
+ * Returns: `true` when no physical blob lacks a matching media-info status.
+ */
+private bool allMediaInfoCurrent(ref Database db, string currentVersion)
+{
+    if (currentVersion.length == 0)
+        return false;
+    auto result = db.execute("SELECT count(*) FROM blobs b WHERE "
+        ~ "EXISTS (SELECT 1 FROM file_refs f WHERE f.blob_id = b.id "
+        ~ "AND NOT (" ~ isVirtualFileReferenceSql("f.relative_path") ~ ")) "
+        ~ "AND NOT EXISTS (SELECT 1 FROM metadata_status ms WHERE "
+        ~ "ms.blob_id = b.id AND ms.metadata_kind = 'media_info' "
+        ~ "AND ms.state IN ('completed', 'empty') "
+        ~ "AND ms.extractor_version = ?)", currentVersion);
+    return result.empty || result.front.peek!long(0) == 0;
 }
 
 /** Return whether a stored archive index matches the current extractor version.
@@ -1457,7 +1707,8 @@ private string metadataState(bool hasData)
  *     blobId = Stable repository ID of the blob.
  *     info = Extracted media information, or null.
  */
-private void persistMediaInfo(ref Database db, long blobId, MediaInfoSig info)
+private void persistMediaInfo(ref Database db, long blobId, MediaInfoSig info,
+    string extractorVersion = "")
 {
     db.execute("DELETE FROM media_image_streams WHERE blob_id = ?", blobId);
     db.execute("DELETE FROM media_video_streams WHERE blob_id = ?", blobId);
@@ -1467,8 +1718,12 @@ private void persistMediaInfo(ref Database db, long blobId, MediaInfoSig info)
     if (info is null || info.empty)
         return;
 
-    db.execute("INSERT INTO media_signatures (blob_id, scanned_at) "
-        ~ "VALUES (?, ?)", blobId, currentTimestamp());
+    Nullable!string extractorVersionValue;
+    if (extractorVersion.length > 0)
+        extractorVersionValue = extractorVersion;
+    db.execute("INSERT INTO media_signatures "
+        ~ "(blob_id, extractor_version, scanned_at) VALUES (?, ?, ?)",
+        blobId, extractorVersionValue, currentTimestamp());
     foreach (stream; info.imageStreams)
         db.execute("INSERT INTO media_image_streams "
             ~ "(blob_id, stream_index, format, width, height) "
@@ -1512,12 +1767,17 @@ private void persistMediaInfo(ref Database db, long blobId, MediaInfoSig info)
  *     resumeCursor = Next descriptor index for a partial index.
  *     preserveExisting = Keep previously stored members that are not in
  *         `entries`; used when a resumed scan only reports new members.
+ *     mediaInfoVersion = MediaInfo runtime version stamped on member media
+ *         results; empty derives it from the runtime.
  * Throws: `Exception` when nested archive indexing exceeds the depth limit.
  */
 private void persistArchives(ref Database db, long blobId, ArchiveSpec[] entries,
     bool deepScanned, ref MetadataSummary summary, bool partial = false,
-    size_t resumeCursor = 0, bool preserveExisting = false)
+    size_t resumeCursor = 0, bool preserveExisting = false,
+    string mediaInfoVersion = "")
 {
+    if (mediaInfoVersion.length == 0)
+        mediaInfoVersion = mediaInfoRuntimeVersion();
     if (entries is null)
     {
         string[] containerPaths;
@@ -1684,9 +1944,11 @@ private void persistArchives(ref Database db, long blobId, ArchiveSpec[] entries
             }
             if (entry.mediaInfoSig !is null)
             {
-                persistMediaInfo(db, memberBlobId, entry.mediaInfoSig);
-                setMetadataStatus(db, memberBlobId, "media_info",
-                    metadataState(!entry.mediaInfoSig.empty), "");
+                persistMediaInfo(db, memberBlobId, entry.mediaInfoSig,
+                    mediaInfoVersion);
+                setMediaInfoStatus(db, memberBlobId,
+                    metadataState(!entry.mediaInfoSig.empty), "",
+                    mediaInfoVersion);
                 if (!entry.mediaInfoSig.empty && memberBlobId !in persistedMemberMedia)
                 {
                     persistedMemberMedia[memberBlobId] = true;

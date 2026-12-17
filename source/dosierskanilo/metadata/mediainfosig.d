@@ -539,6 +539,21 @@ unittest
 	assert(mivers.startsWith("MediaInfoLib - v"), mivers);
 }
 
+/** Get MediaInfo library version, or an empty string when unavailable.
+ *
+ * This helper is safe for status and migration code that must keep working
+ * when the runtime library cannot be queried.
+ *
+ * Returns: MediaInfo version string, or an empty string on failure.
+ */
+string mediaInfoRuntimeVersion()
+{
+	try
+		return getMediaInfoVersion();
+	catch (Exception)
+		return "";
+}
+
 /** Parse a MediaInfo bitrate string into bits per second.
  *
  * Params:

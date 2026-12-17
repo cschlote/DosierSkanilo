@@ -180,7 +180,8 @@ combines the inventory with a metadata run.
 `metadata` never walks the directory tree. It processes the blobs that are
 already cataloged and fills in the selected extractors: `--checksums` (MD5,
 SHA1, XXH64), `--file-types`, `--media-info`, `--scan-archives` (repeat for a
-deep scan), and `--scan-torrents`. Values that already exist are kept unless
+deep scan), and `--scan-torrents`. Existing values are kept, except that
+MediaInfo results from an older library version are refreshed selectively;
 `--rescan-media-info` forces MediaInfo and the archive index again. Use
 `--rescan-archives` to rebuild only the archive indexes and leave MediaInfo and
 other values alone; it requires `--scan-archives` or `--all`. `--only PATH`
@@ -290,9 +291,9 @@ Ctrl-C terminates immediately without committing the active batch.
 `status` reports storage mode, schema or catalog version, timestamps, blob and
 reference counts (physical and archive members), directory count, physical
 size, missing physical references, metadata coverage for checksums, file types,
-media info, archives and torrents, duplicate groups, and for SQLite the
-database, WAL and SHM sizes plus the backup count. `--format=json` emits one
-machine-readable object for scripts and the GUI.
+media info, archives and torrents, stale MediaInfo count, duplicate groups, and
+for SQLite the database, WAL and SHM sizes plus the backup count.
+`--format=json` emits one machine-readable object for scripts and the GUI.
 Help is `--help`; version is `--version`. Normal commands print
 `DosierSkanilo <version>` and a compact one-line `Settings:` summary to stderr at
 startup so stdout stays usable for command output and JSON formats. `--verbose`

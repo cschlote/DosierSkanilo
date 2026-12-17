@@ -1098,11 +1098,48 @@ unittest
     assert(status.checksumBlobCount == 1);
     assert(status.fileTypeBlobCount == 1);
     assert(status.mediaBlobCount == 1);
+    assert(status.staleMediaBlobCount == 0);
     assert(status.archiveBlobCount == 1);
     assert(status.torrentBlobCount == 1);
     assert(status.duplicateGroupCount == 0);
     assert(status.catalogSize > 0);
     assert(status.treeStatisticsAvailable);
+}
+
+@("JSON catalog status reports stale media info")
+unittest
+{
+    import dosierskanilo.metadata.mediainfosig : mediaInfoRuntimeVersion;
+    import std.file : mkdirRecurse, rmdirRecurse, tempDir, write;
+    import std.path : buildPath;
+    import std.uuid : randomUUID;
+
+    if (mediaInfoRuntimeVersion().length == 0)
+        return;
+    const root = buildPath(tempDir(), "json-stale-media-"
+        ~ randomUUID().toString());
+    mkdirRecurse(root);
+    scope (exit)
+        if (exists(root))
+            rmdirRecurse(root);
+    write(buildPath(root, "a.txt"), "payload");
+    const catalogPath = buildPath(root, "catalog.json");
+    write(catalogPath, "{\"dataVersion\":5,"
+        ~ "\"mediaInfoVersion\":\"MediaInfoLib - v1.0\","
+        ~ "\"dataArray\":[{\"fileSize\":7,"
+        ~ "\"fileSpecs\":[{\"fileName\":\"a.txt\"}],"
+        ~ "\"mediaInfoSig\":{\"imageStreams\":[],\"videoStreams\":[],"
+        ~ "\"audioStreams\":[{\"index\":0,\"language\":\"\","
+        ~ "\"format\":\"AAC\",\"channels\":2,\"bitRate\":1000,"
+        ~ "\"duration\":\"1 s 000 ms\"}],\"textStreams\":[]}}]}");
+
+    auto backend = new JsonCatalogBackend(
+        OperationTarget.jsonTarget(catalogPath, root));
+    scope (exit)
+        backend.close();
+    const status = backend.catalogStatus();
+    assert(status.mediaBlobCount == 1);
+    assert(status.staleMediaBlobCount == 1);
 }
 
 @("JSON catalog status reports a load error")

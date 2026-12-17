@@ -106,6 +106,7 @@ sqlite_status=$("${BIN}" status "${synthetic_sqlite_root}" --format=json)
 [[ "${sqlite_status}" == *'"storage":"repository"'* ]]
 [[ "${sqlite_status}" == *'"schemaVersion":6'* ]]
 [[ "${sqlite_status}" == *'"references":'"${backup_refs}"* ]]
+[[ "${sqlite_status}" == *'"staleMedia":0'* ]]
 status_table=$("${BIN}" status "${synthetic_sqlite_root}")
 [[ "${status_table}" == *"Catalog status"* ]]
 [[ "${status_table}" == *"Elapsed time:"* ]]
@@ -176,6 +177,7 @@ json_status=$("${BIN}" status --json "${synthetic_catalog}" \
 [[ "${json_status}" == *'"schemaVersion":5'* ]]
 json_refs=$(grep -o '"total":[0-9]*' <<<"${json_list_output}" | cut -d: -f2)
 [[ "${json_status}" == *'"references":'"${json_refs}"* ]]
+[[ "${json_status}" == *'"staleMedia":0'* ]]
 [[ "$("${BIN}" status --json "${synthetic_catalog}" \
     --base-dir "${fixture_root}")" == *"Catalog status"* ]]
 verbose_json_status=$("${BIN}" status --json "${synthetic_catalog}" \

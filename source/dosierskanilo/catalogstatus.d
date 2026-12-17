@@ -58,6 +58,8 @@ struct CatalogStatus
     size_t fileTypeBlobCount;
     /// Blobs with a stored media signature.
     size_t mediaBlobCount;
+    /// Blobs whose stored MediaInfo data predates the runtime library version.
+    size_t staleMediaBlobCount;
     /// Blobs with a known archive index.
     size_t archiveBlobCount;
     /// Blobs with torrent metadata.
