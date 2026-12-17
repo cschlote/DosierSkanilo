@@ -1,8 +1,8 @@
 # Roadmap: Features and Optimizations
 
-Status: living plan. Last reviewed on 2026-12-13 against `testing` at
-`de790fe` (`26.20.0`). Refactoring work is tracked separately in
-[REFACTORING-PLAN.md](REFACTORING-PLAN.md). This document replaces the open
+Status: living plan. Last reviewed on 2026-12-17 against `testing` at
+`340a9c4` (`26.21.0` release candidate). Refactoring work is tracked separately
+in [REFACTORING-PLAN.md](REFACTORING-PLAN.md). This document replaces the open
 feature and optimization lists that used to live in `TODO.md`.
 
 ## Planning rules
@@ -37,10 +37,11 @@ and newer, `38 s 217 ms` for older versions. A future behavior change should
 still fail the test and require a deliberate update. The full gate passed with
 288 tests, 90.58 % coverage, and passing CLI integration checks.
 
-### 26.21.2 Finish the operation parity evidence
+### 26.21.2 Finish the operation parity evidence (done)
 
-`docs/OPERATION-PARITY.md` still carries a 26.18-era stamp and an unexecuted
-manual GUI checklist. Releases 26.19 and 26.20 happened without that checklist.
+Completed on 2026-12-17. The verification stamp now records the 26.21.0
+release candidate, backend and GUI test results, and the explicit dated
+exception for the manual visual GUI checklist.
 
 Actions:
 
@@ -59,11 +60,14 @@ Actions:
 Acceptance: the parity document states what was verified, when, against which
 backend version, and what remains an explicit exception.
 
-### 26.21.3 Decide the authoritative CI pipeline
+### 26.21.3 Decide the authoritative CI pipeline (done)
 
-The GitHub CI and Release workflows are currently `disabled_manually`;
-GitLab remains active. `docs/development/testing.md` still describes GitHub
-Actions as running jobs.
+Completed on 2026-12-17: GitLab is the authoritative pipeline; GitHub Actions
+is disabled manually and documented as inactive in the testing guide. The
+older-compiler build failure was fixed in `6377c08` and verified by Debian 13
+and Ubuntu 24.04 CI jobs; Alpine was also verified locally. Remaining red
+pipeline jobs at that time were GitLab HTTP 429 source-fetch rate limits, not
+code failures.
 
 Actions:
 

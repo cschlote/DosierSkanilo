@@ -9,6 +9,10 @@ They represent the functional evolution and are intentionally summarized.
 
 ## Unreleased
 
+- Tests: run the full-gate unit test runner serially by default to avoid a
+  nondeterministic parallel-test crash on Alpine/musl; `TEST_THREADS` opts
+  into parallel runner threads.
+
 - Fixed the `--only` path check to use `std.path.isRooted`, restoring builds
   with the older D compilers used by the CI images.
 

@@ -20,7 +20,9 @@ verify. DUB compiles all unittests from `source/` into one test binary.
 
 - `dub test --compiler=ldc2` runs the unit suite without coverage.
 - `DC=ldc2 ./scripts/test.sh` runs the unit suite with coverage, performs real
-  JSON and SQLite scans, then runs the CLI integration suite.
+  JSON and SQLite scans, then runs the CLI integration suite. The full gate
+  runs the unit test runner serially by default; set `TEST_THREADS` to opt
+  into parallel runner threads (for example `TEST_THREADS=8`).
 - Coverage listings are written to `build/coverage/*.lst`; the script prints
   per-file and total coverage and enforces a minimum of 85.00 %. Override it
   for a deliberate experiment with `COVERAGE_THRESHOLD=...`.
