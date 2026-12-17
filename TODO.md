@@ -15,11 +15,12 @@ and [`docs/reviews/`](docs/reviews/).
   extractor-version migration for SQLite repositories, JSON-import version
   seeding, stale MediaInfo reporting in `status`, a concurrent
   SQLite read/write benchmark with a long-read snapshot regression test, and
-  the R-01/R-02 test extraction and SQLite backend module split.
+  the R-01/R-02/R-04 test extraction, SQLite backend split, and CLI module
+  decomposition.
 - Unit suite: 294 tests, all passing, including the version-aware MediaInfo
   MP3 duration check, the expanded archive-only rescan matrix, the MediaInfo
   migration/resume tests, and the snapshot reader test.
-- Coverage: 91.11 %; `scripts/test.sh` and `scripts/test-cli.sh` passed on
+- Coverage: 88.44 %; `scripts/test.sh` and `scripts/test-cli.sh` passed on
   2026-12-17.
 - `scripts/lint.sh` and `scripts/build-docs.sh` pass; GUI unit tests (80),
   coverage 36.66 %, and the Xvfb display suite pass with the backend.
