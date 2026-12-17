@@ -9,6 +9,9 @@ They represent the functional evolution and are intentionally summarized.
 
 ## Unreleased
 
+- Fixed the `--only` path check to use `std.path.isRooted`, restoring builds
+  with the older D compilers used by the CI images.
+
 - Documentation: added a refactoring plan and a feature/optimization roadmap,
   refreshed the verification baseline, and aligned the architecture, testing,
   parity, and source-map documents with the `26.20.0` sources.

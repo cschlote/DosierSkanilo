@@ -1915,7 +1915,7 @@ bool executeRepositoryMetadata(CatalogBackend backend, string repositoryRoot,
 	if (!options.argOnlyPath.empty)
 	{
 		metadataOptions.filePath = options.argOnlyPath;
-		if (isAbsolute(metadataOptions.filePath))
+		if (isRooted(metadataOptions.filePath))
 			metadataOptions.filePath = relativePath(
 				absolutePath(metadataOptions.filePath),
 				absolutePath(repositoryRoot));
