@@ -9,6 +9,10 @@ They represent the functional evolution and are intentionally summarized.
 
 ## Unreleased
 
+- Tests/tooling: added a concurrent SQLite reader/writer benchmark and a
+  long-read snapshot regression test; recorded 250-row page baselines in
+  `docs/BENCHMARKS.md`.
+
 - MediaInfo metadata now records the library version per blob. A
   `metadata --media-info` run refreshes missing and outdated MediaInfo results
   selectively, interrupted runs resume with the remaining stale blobs, JSON
