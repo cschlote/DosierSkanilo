@@ -13,8 +13,11 @@ mkdir -p "${LST_DIR}"
 find "${LST_DIR}" -maxdepth 1 -type f -name '*.lst' -delete
 find . -maxdepth 1 -type f -name '*.lst' -delete
 
-# Compile and run the programm in unittest mode
-dub test -b unittest-cov -- -v
+# Compile and run the programm in unittest mode.
+# Run the runner serially by default: on Alpine/musl with older LDC versions,
+# parallel SQLite-backed tests can segfault nondeterministically. Set
+# TEST_THREADS to opt into parallel execution explicitly.
+dub test -b unittest-cov -- -t "${TEST_THREADS:-1}" -v
 find . -maxdepth 1 -type f -name '*.lst' -exec mv -f {} "${LST_DIR}"/ \;
 
 # VS Code coverage overlays often look for *.lst files at workspace root.

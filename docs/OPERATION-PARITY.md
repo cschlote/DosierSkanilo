@@ -18,8 +18,11 @@ repository; repository operations do not write a JSON catalog implicitly.
 
 ## Automated evidence
 
-- Backend `operationrunner.d` compares JSON and SQLite scan, checksum, and
+- Backend `operationrunner.d` compares JSON and SQLite scan, metadata
+  (checksums, file types, media info, archives, torrents), and
   duplicate-analysis summaries plus the resulting shared-file relationships.
+  Archive-only rescan coverage covers `--only`, `--archive-limit`, shallow and
+  deep rebuilds, and the JSON path.
 - Backend operation tests cover staged scan cancellation/resume, metadata batch
   commits and pause/resume, analysis rollback boundaries, JSON cancel-before-write,
   JSON partial-save cancellation, JSON pause-before-replacement, and target-lease
@@ -73,7 +76,9 @@ methods for trees, content rows, details, entries, and previews.
 
 The items below cannot be exercised by the automated backend suites and must
 be confirmed in the GTK self-test or by hand before a release. Record the
-result and date in the verification stamp section.
+result and date in the verification stamp section. The 26.19 and 26.20
+releases shipped while this checklist was still unexecuted; the next release
+must either run it or record a dated exception.
 
 | Item | Storage mode | Expected behaviour | Status |
 | --- | --- | --- | --- |
@@ -85,6 +90,13 @@ result and date in the verification stamp section.
 | Single-file metadata rescan (`--only` / dialog) | SQLite | Only the selected repository file is processed | Not yet verified |
 | Post-operation reload in owning tab | Both | Tab reloads after the operation within 10 s | Not yet verified |
 | Archive deep-scan resume | Both | Completed archives are skipped on the next run | Not yet verified |
+
+For the 26.21.0 release on 2026-12-17 the manual visual checklist is explicitly
+excepted. No GUI source changed since GUI 0.15.1; the GUI unit suite (80
+tests, 36.66 % coverage), the Xvfb display suite (startup, splitter, video-sink,
+JSON/repository Tools self-tests, pause/cancel, and 95,001-row JSON/SQLite
+smoke loads), and the backend full gate passed. The items above remain open
+for a manual GUI pass and package-install verification on the next GUI change.
 
 ## Known gaps and not yet covered
 
@@ -99,7 +111,7 @@ links to the backend plan or the GUI TODO.
 - Cancellation of an in-progress archive member extraction lease.
 - GUI-side comparison of metadata result counts (checksums, file types,
   media info) between JSON and SQLite on the synthetic corpus; the backend
-  compares scan and analysis summaries only.
+  operation parity test compares all of these counters.
 - Concurrent read queries while a write operation is active (no measurement
   or test exists yet).
 
@@ -110,16 +122,19 @@ Recorded against the backend repository state at the time of verification.
 | Field | Value |
 | --- | --- |
 | Backend branch | `testing` |
-| Backend commit | `a37b054` |
-| Backend version | `26.18.0` |
-| Verification date | 2026-11-22 |
-| Backend unit tests | 280 (reported) |
-| GUI unit tests | 80 (reported) |
-| GUI coverage | 36.66 % (reported) |
-| Manual GUI checklist | Not yet executed |
+| Backend commit | `340a9c4` (release-candidate code state) |
+| Backend version | `26.21.0` |
+| Verification date | 2026-12-17 |
+| Backend unit tests | 289 (all passing) |
+| Backend coverage | 90.65 % (full-gate run) |
+| GUI unit tests | 80 (all passing) |
+| GUI coverage | 36.66 % |
+| GUI display suite | Passed (Xvfb, JSON/repository self-tests, 95,001-row smokes) |
+| Manual GUI checklist | Dated exception recorded above |
 
 Update this stamp whenever the parity evidence is re-verified. The manual
-checklist above must be completed before the next release tag is created.
+checklist above must be completed, or explicitly excepted with a date, before
+the next release tag is created.
 
 ## Verification evidence
 

@@ -181,8 +181,10 @@ combines the inventory with a metadata run.
 already cataloged and fills in the selected extractors: `--checksums` (MD5,
 SHA1, XXH64), `--file-types`, `--media-info`, `--scan-archives` (repeat for a
 deep scan), and `--scan-torrents`. Values that already exist are kept unless
-`--rescan-media-info` forces MediaInfo and the archive index again. `--only
-PATH` restricts a run to one repository file, and `--archive-limit N` stops an
+`--rescan-media-info` forces MediaInfo and the archive index again. Use
+`--rescan-archives` to rebuild only the archive indexes and leave MediaInfo and
+other values alone; it requires `--scan-archives` or `--all`. `--only PATH`
+restricts a run to one repository file, and `--archive-limit N` stops an
 archive-only run after N pending archives. At least one extractor is required.
 
 `analyze` reads only the catalog. It counts references whose file is gone and
@@ -239,6 +241,7 @@ dosierskanilo duplicates [ROOT] --json CATALOG.json
 Common options use kebab-case: `--recursive`, `--checksums`, `--file-types`,
 `--media-info`, `--scan-archives`, `--scan-torrents`, `--all`, `--drop-missing`,
 `--pick-hidden`, `--threads`, `--archive-limit`, `--only`, `--rescan-media-info`,
+`--rescan-archives`,
 `--verbose`, `--pretty`,
 `--force` (init/restore), `--output` (export/backup), `--input` (restore), and
 `--format=table|json` for query and status commands. `--all` enables checksums,
@@ -351,6 +354,8 @@ Detailed architecture and diagrams:
 - `docs/ARCHIVE-SUPPORT.md` - archive formats, shallow/deep scans, and tools
 - `docs/DATABASE.md` - normalized SQLite repository architecture
 - `docs/SQLITE-IMPLEMENTATION-PLAN.md` - historical implementation record
+- `docs/REFACTORING-PLAN.md` - structural cleanup and module split plan
+- `docs/ROADMAP.md` - stabilization, format cut, scale, and feature roadmap
 - `docs/OPERATION-API.md` - shared CLI/GTK operation request and control contract
 - `docs/OPERATION-PARITY.md` - CLI/GTK operation and adapter parity evidence
 - `docs/BENCHMARKS.md` - JSON/SQLite storage baseline measurements
@@ -385,12 +390,28 @@ DosierSkanilo is licensed under [GPL-3.0-only](LICENSE.md).
 - `source/dosierskanilo/jsoncatalogdocument.d`: explicit save/discard session
   for one JSON catalog document
 - `source/dosierskanilo/jsoncatalogbackendtests.d`: JSON adapter unittests
+- `source/dosierskanilo/sqlitecatalogbackend.d`: `SqliteCatalogBackend`
+  adapter, factories, and SQLite catalog queries
+- `source/dosierskanilo/catalogstatus.d`: aggregate repository and catalog
+  status snapshots
+- `source/dosierskanilo/archivebulk.d` and
+  `source/dosierskanilo/archivebulkpolicy.d`: bulk staging sessions and
+  extraction policy
+- `source/dosierskanilo/membercontentcache.d` and
+  `source/dosierskanilo/memberextraction.d`: leased member cache and
+  extraction helpers
+- `source/dosierskanilo/diskspace.d`: free-space and staging budget probes
+- `source/dosierskanilo/options.d`, `source/dosierskanilo/progress.d`, and
+  `source/dosierskanilo/logging.d`: shared option, progress, and logging
+  values
+- `source/dosierskanilo/testdata.d`: deterministic synthetic catalog corpus
 - `source/dosierskanilo_cli/main.d`: main workflow, scanner orchestration, analysis
 - `source/dosierskanilo_cli/parser.d`: CLI parsing and progress rendering
 - `source/dosierskanilo_cli/repositoryvalidation.d` and
   `source/dosierskanilo_cli/jsonvalidation.d`: storage-mode validation
 - `source/dosierskanilo_cli/logging.d`: logging wrapper
-- `source/dosierskanilo/service/scanning.d`: legacy JSON scanner/job entrypoints
+- `source/dosierskanilo/service/scanning.d`: deprecated legacy JSON scanner
+  entrypoints; removed in 27.0.0 (use the shared scan operation)
 - `source/dosierskanilo/service/jsonoperations.d`: controlled JSON scan/analysis
   execution used by the shared operation runner
 - `source/dosierskanilo/service/analyze.d`: duplicate/missing-file analysis

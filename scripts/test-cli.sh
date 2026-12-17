@@ -209,6 +209,24 @@ fi
 "${BIN}" analyze "${archive_sqlite_root}" >/dev/null
 "${BIN}" analyze --json "${archive_catalog}" --base-dir "${fixture_root}" \
     >/dev/null
+rescan_json_catalog="${TMP_DIR}/archive-rescan.json"
+rescan_sqlite_root="${TMP_DIR}/archive-rescan-sqlite"
+cp -a "${fixture_root}" "${rescan_sqlite_root}"
+"${BIN}" init "${rescan_sqlite_root}" >/dev/null
+"${BIN}" scan "${rescan_sqlite_root}" --recursive --checksums \
+    --scan-archives --scan-archives >/dev/null
+"${BIN}" scan "${fixture_root}" --json "${rescan_json_catalog}" \
+    --recursive --checksums --scan-archives --scan-archives >/dev/null
+archive_json_rescan=$("${BIN}" analyze --json "${rescan_json_catalog}" \
+    --base-dir "${fixture_root}" --scan-archives --rescan-archives)
+[[ "${archive_json_rescan}" == *"metadata:"* ]]
+archive_sqlite_rescan=$("${BIN}" metadata "${rescan_sqlite_root}" \
+    --scan-archives --rescan-archives)
+[[ "${archive_sqlite_rescan}" == *"Metadata update:"* ]]
+archive_sqlite_only_rescan=$("${BIN}" metadata "${rescan_sqlite_root}" \
+    --scan-archives --rescan-archives --archive-limit 1 \
+    --only "${rescan_sqlite_root}/archives/sample.zip")
+[[ "${archive_sqlite_only_rescan}" == *"Metadata update: 1 blobs"* ]]
 
 archive_json_list=$("${BIN}" list --json "${archive_catalog}" \
     --base-dir "${fixture_root}" --limit 200 --format=json \
@@ -523,6 +541,15 @@ analysis_output=$("${BIN}" analyze "${sqlite_root}")
 [[ "${analysis_output}" == *"Catalog analysis:"* ]]
 metadata_output=$("${BIN}" metadata "${sqlite_root}" --file-types)
 [[ "${metadata_output}" == *"Metadata update:"* ]]
+if "${BIN}" metadata "${sqlite_root}" --rescan-archives \
+    >/dev/null 2>"${TMP_DIR}/rescan-archives.err"; then
+    printf '%s\n' "--rescan-archives without an archive scan was accepted." >&2
+    exit 1
+fi
+grep -q "requires --scan-archives or --all" "${TMP_DIR}/rescan-archives.err"
+rescan_archives_output=$("${BIN}" metadata "${sqlite_root}" --scan-archives \
+    --rescan-archives)
+[[ "${rescan_archives_output}" == *"Metadata update:"* ]]
 duplicates_output=$("${BIN}" duplicates "${sqlite_root}")
 [[ "${duplicates_output}" == *"Found "*" duplicate groups."* ]]
 "${BIN}" import "${sqlite_root}" "${ROOT_DIR}/test/json_file_v2.json" --replace

@@ -861,6 +861,110 @@ unittest
     assert(entries[0].name == "inside.txt");
 }
 
+@("archive-only rescan rebuilds current archive indexes")
+unittest
+{
+    import dosierskanilo.model.namedbinaryblob : NamedBinaryBlob;
+    import std.file : exists, mkdirRecurse, rmdirRecurse, tempDir, write;
+    import std.path : buildPath;
+    import std.process : execute;
+    import std.uuid : randomUUID;
+
+    auto root = buildPath(tempDir(), "repository-archive-rescan-"
+        ~ randomUUID().toString());
+    mkdirRecurse(root);
+    scope (exit)
+    {
+        if (exists(root))
+            rmdirRecurse(root);
+    }
+    string[] archiveNames = ["first.zip", "second.zip", "third.zip"];
+    foreach (name; archiveNames)
+    {
+        const payload = buildPath(root, "payload-" ~ name ~ ".txt");
+        write(payload, "payload " ~ name);
+        assert(execute(["zip", "-q", "-j", buildPath(root, name),
+            payload]).status == 0);
+    }
+
+    auto repository = Repository.initialize(root);
+    scope (exit)
+        repository.close();
+    repository.scan();
+
+    MetadataScanOptions options;
+    options.scanArchives = true;
+    options.deepArchiveScan = false;
+    const auto first = repository.updateMetadata(options);
+    assert(first.archivesUpdated == 3);
+
+    const auto unchanged = repository.updateMetadata(options);
+    assert(unchanged.archivesUpdated == 0,
+        "a current archive index must not be generated again");
+
+    MetadataScanOptions archivesOnly;
+    archivesOnly.scanArchives = true;
+    archivesOnly.deepArchiveScan = false;
+    archivesOnly.rescanArchives = true;
+    assert(archivesOnly.archiveRescan);
+    assert(!archivesOnly.rescan);
+    const auto rebuilt = repository.updateMetadata(archivesOnly);
+    assert(rebuilt.archivesUpdated == 3,
+        "an archive-only rescan must rebuild the current index");
+    assert(rebuilt.mediaInfoUpdated == 0);
+    assert(rebuilt.checksumsUpdated == 0);
+    assert(rebuilt.failed == 0);
+
+    /* --only limits the rescan to the selected archive. */
+    MetadataScanOptions onlySecond = archivesOnly;
+    onlySecond.filePath = "second.zip";
+    const auto onlySummary = repository.updateMetadata(onlySecond);
+    assert(onlySummary.blobsVisited == 1, onlySummary.blobsVisited.to!string);
+    assert(onlySummary.archivesUpdated == 1, onlySummary.archivesUpdated.to!string);
+    assert(onlySummary.failed == 0);
+
+    /* --archive-limit bounds an archive-only rescan. */
+    MetadataScanOptions limited = archivesOnly;
+    limited.archiveLimit = 1;
+    const auto limitedSummary = repository.updateMetadata(limited);
+    assert(limitedSummary.blobsVisited == 1,
+        limitedSummary.blobsVisited.to!string);
+    assert(limitedSummary.archivesUpdated == 1,
+        limitedSummary.archivesUpdated.to!string);
+    assert(limitedSummary.failed == 0);
+
+    /* A deep archive-only rescan refreshes member digests without touching
+     * other metadata. */
+    MetadataScanOptions deepOnly = archivesOnly;
+    deepOnly.deepArchiveScan = true;
+    deepOnly.filePath = "first.zip";
+    const auto deepSummary = repository.updateMetadata(deepOnly);
+    assert(deepSummary.blobsVisited == 1, deepSummary.blobsVisited.to!string);
+    assert(deepSummary.archivesUpdated == 1,
+        deepSummary.archivesUpdated.to!string);
+    assert(deepSummary.mediaInfoUpdated == 0);
+    assert(deepSummary.checksumsUpdated == 0);
+    assert(deepSummary.failed == 0);
+    NamedBinaryBlob firstBlob;
+    foreach (blob; repository.loadCatalog())
+    {
+        if (blob.getFirstFileName == "first.zip")
+        {
+            firstBlob = blob;
+            break;
+        }
+    }
+    assert(firstBlob !is null);
+    assert(firstBlob.archiveIndexKnown && firstBlob.archiveIndexDeep);
+    const firstReference = repository.fileReferenceByRelativePath("first.zip");
+    RepositoryArchiveQuery archiveQuery;
+    archiveQuery.blobId = firstReference.blobId;
+    archiveQuery.limit = 10;
+    const auto entries = repository.listArchiveEntries(archiveQuery);
+    assert(entries.length == 1);
+    assert(entries[0].checkSums.hasDigests);
+}
+
 @("archive-only metadata cancellation finishes the current archive and resumes")
 unittest
 {

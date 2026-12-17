@@ -9,6 +9,28 @@ They represent the functional evolution and are intentionally summarized.
 
 ## Unreleased
 
+- Tests: run the full-gate unit test runner serially by default to avoid a
+  nondeterministic parallel-test crash on Alpine/musl; `TEST_THREADS` opts
+  into parallel runner threads.
+
+- Fixed the `--only` path check to use `std.path.isRooted`, restoring builds
+  with the older D compilers used by the CI images.
+
+- Documentation: added a refactoring plan and a feature/optimization roadmap,
+  refreshed the verification baseline, and aligned the architecture, testing,
+  parity, and source-map documents with the `26.20.0` sources.
+
+- Added `--rescan-archives` to `metadata`, `scan --json`, and `analyze --json`.
+  It rebuilds archive indexes only and leaves MediaInfo, checksums, and torrent
+  metadata unchanged. It requires `--scan-archives` or `--all`.
+
+- Deprecated the legacy public `service/scanning.d` functions (`scanDirTree`,
+  `canonicalizeFileSpecs`, `runScannerJobs`). Use the shared scan operation
+  (`runOperation` with `ScanOperationRequest`). They are removed in 27.0.0.
+- Removed the unused `verbose` parameter from `deserializeDataClassJsonFile`.
+  The one-argument form is the new API. The two-argument overload is deprecated
+  and will be removed in 27.0.0.
+
 ## Release 26.20.0 - 2026-11-23
 
 - Fixed RAR archives with duplicate member names: each member now keeps its own
