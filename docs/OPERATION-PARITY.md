@@ -18,8 +18,11 @@ repository; repository operations do not write a JSON catalog implicitly.
 
 ## Automated evidence
 
-- Backend `operationrunner.d` compares JSON and SQLite scan, checksum, and
+- Backend `operationrunner.d` compares JSON and SQLite scan, metadata
+  (checksums, file types, media info, archives, torrents), and
   duplicate-analysis summaries plus the resulting shared-file relationships.
+  Archive-only rescan coverage covers `--only`, `--archive-limit`, shallow and
+  deep rebuilds, and the JSON path.
 - Backend operation tests cover staged scan cancellation/resume, metadata batch
   commits and pause/resume, analysis rollback boundaries, JSON cancel-before-write,
   JSON partial-save cancellation, JSON pause-before-replacement, and target-lease

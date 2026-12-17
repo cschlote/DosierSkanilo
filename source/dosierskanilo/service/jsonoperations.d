@@ -900,6 +900,73 @@ unittest
         blobs[0].archiveSpecs.length.to!string);
 }
 
+@("JSON archive-only rescan rebuilds current archive indexes")
+unittest
+{
+    import std.datetime.systime : SysTime;
+    import std.file : exists, getSize, mkdirRecurse, rmdirRecurse, tempDir,
+        write;
+    import std.path : buildPath;
+    import std.process : execute, executeShell;
+    import std.uuid : randomUUID;
+
+    if (executeShell("command -v zip").status != 0)
+        return;
+    const root = buildPath(tempDir(), "json-archive-rescan-"
+        ~ randomUUID().toString());
+    mkdirRecurse(root);
+    scope (exit)
+        if (exists(root))
+            rmdirRecurse(root);
+    const payload = buildPath(root, "payload.txt");
+    const archivePath = buildPath(root, "bundle.zip");
+    write(payload, "payload");
+    assert(execute(["zip", "-q", "-j", archivePath, payload]).status == 0);
+
+    NamedBinaryBlob[] blobs = [
+        new NamedBinaryBlob(archivePath, cast(size_t) getSize(archivePath),
+            SysTime(1_234_567))
+    ];
+    MetadataScanOptions options;
+    options.scanArchives = true;
+    options.deepArchiveScan = false;
+    options.threads = 1;
+
+    auto first = updateJsonMetadata(blobs, options, OperationKind.scan,
+        null, 1);
+    assert(!first.cancelled);
+    assert(first.summary.archivesUpdated == 1);
+    assert(blobs[0].archiveIndexKnown && !blobs[0].archiveIndexDeep);
+
+    auto unchanged = updateJsonMetadata(blobs, options, OperationKind.scan,
+        null, 2);
+    assert(!unchanged.cancelled);
+    assert(unchanged.summary.archivesUpdated == 0,
+        "a current JSON archive index must not be generated again");
+
+    options.rescanArchives = true;
+    auto shallowRebuild = updateJsonMetadata(blobs, options,
+        OperationKind.scan, null, 3);
+    assert(!shallowRebuild.cancelled);
+    assert(shallowRebuild.summary.archivesUpdated == 1,
+        "an archive-only JSON rescan must rebuild the current index");
+    assert(shallowRebuild.summary.checksumsUpdated == 0);
+    assert(shallowRebuild.summary.mediaInfoUpdated == 0);
+    assert(shallowRebuild.summary.failed == 0);
+
+    options.deepArchiveScan = true;
+    auto deepRebuild = updateJsonMetadata(blobs, options,
+        OperationKind.scan, null, 4);
+    assert(!deepRebuild.cancelled);
+    assert(deepRebuild.summary.archivesUpdated == 1,
+        "a deep archive-only JSON rescan must rebuild the index");
+    assert(deepRebuild.summary.checksumsUpdated == 0);
+    assert(deepRebuild.summary.mediaInfoUpdated == 0);
+    assert(blobs[0].archiveIndexKnown && blobs[0].archiveIndexDeep);
+    assert(blobs[0].archiveSpecs !is null && blobs[0].archiveSpecs.length == 1);
+    assert(blobs[0].archiveSpecs[0].checkSums.hasDigests);
+}
+
 @("JSON metadata run survives corrupt archive alongside good files")
 unittest
 {

@@ -46,9 +46,13 @@ Actions:
 
 - Refresh the verification stamp for 26.20.0 and the audited commit.
 - Add backend metadata parity evidence: checksums, file types, and media
-  info counts for the synthetic corpus in JSON and SQLite.
+  info counts for the synthetic corpus in JSON and SQLite. The existing
+  operation parity test in `operationrunner.d` already compares these counters;
+  document them explicitly and keep them covered.
 - Add a rescan matrix test: shallow scan, deep scan, `--archive-limit`,
-  resume after cancellation, and archive-only rescan.
+  resume after cancellation, and archive-only rescan. Archive-only rescan tests
+  now cover `--only`, `--archive-limit`, shallow/deep rebuilds, and the JSON
+  path; existing archive tests cover cancellation/resume.
 - Run the manual GUI checklist before the next tag, or record an explicit,
   dated exception in the checklist.
 

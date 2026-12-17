@@ -66,8 +66,8 @@ F-12 are handled by the 26.21 and 28 milestones.
 - [x] Fix the MediaInfo duration assertion and restore a green unit gate.
 - [x] Re-run the full gate and record the unit count, coverage, and CLI result
       (288 passed, 90.58 %, CLI passed on 2026-12-16).
-- [ ] Add JSON/SQLite metadata parity checks for the synthetic corpus.
-- [ ] Add the rescan matrix: shallow, deep, limit, resume, archive-only.
+- [x] Add JSON/SQLite metadata parity checks for the synthetic corpus.
+- [x] Add the rescan matrix: shallow, deep, limit, resume, archive-only.
 - [ ] Refresh the `OPERATION-PARITY.md` stamp and execute or explicitly
       except the manual GUI checklist.
 - [ ] Decide whether GitHub Actions is re-enabled or GitLab is documented as
