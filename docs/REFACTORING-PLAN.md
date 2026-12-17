@@ -1,7 +1,7 @@
 # Refactoring Plan
 
-Status: proposed. Audited on 2026-12-13 against `testing` at `de790fe`
-(`26.20.0`). This plan changes structure, not behavior or public API.
+Status: proposed. Audited on 2026-12-17 against `testing` at `fec26dd`
+(`26.21.0`). This plan changes structure, not behavior or public API.
 
 ## Goal
 

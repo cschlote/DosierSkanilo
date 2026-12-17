@@ -1,3 +1,11 @@
+dosierskanilo (26.21.0-1) unstable; urgency=medium
+
+  * Release DosierSkanilo 26.21.0 with archive-only rescans
+    (--rescan-archives), deprecated legacy scanner entrypoints, older-compiler
+    build fixes, and refreshed verification documentation.
+
+ -- Carsten Schlote <schlote@vahanus.net>  Thu, 17 Dec 2026 00:00:00 +0000
+
 dosierskanilo (26.18.0-1) unstable; urgency=medium
 
   * Release DosierSkanilo 26.18.0 with metadata rescans limited to one

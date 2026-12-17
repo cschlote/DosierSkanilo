@@ -9,27 +9,29 @@ They represent the functional evolution and are intentionally summarized.
 
 ## Unreleased
 
-- Tests: run the full-gate unit test runner serially by default to avoid a
-  nondeterministic parallel-test crash on Alpine/musl; `TEST_THREADS` opts
-  into parallel runner threads.
+## Release 26.21.0 - 2026-12-17
 
-- Fixed the `--only` path check to use `std.path.isRooted`, restoring builds
-  with the older D compilers used by the CI images.
-
-- Documentation: added a refactoring plan and a feature/optimization roadmap,
-  refreshed the verification baseline, and aligned the architecture, testing,
-  parity, and source-map documents with the `26.20.0` sources.
+Pairs with DosierSkanilo GUI 0.15.1 (unchanged).
 
 - Added `--rescan-archives` to `metadata`, `scan --json`, and `analyze --json`.
   It rebuilds archive indexes only and leaves MediaInfo, checksums, and torrent
   metadata unchanged. It requires `--scan-archives` or `--all`.
-
 - Deprecated the legacy public `service/scanning.d` functions (`scanDirTree`,
   `canonicalizeFileSpecs`, `runScannerJobs`). Use the shared scan operation
   (`runOperation` with `ScanOperationRequest`). They are removed in 27.0.0.
 - Removed the unused `verbose` parameter from `deserializeDataClassJsonFile`.
   The one-argument form is the new API. The two-argument overload is deprecated
   and will be removed in 27.0.0.
+- Fixed the `--only` path check to use `std.path.isRooted`, restoring builds
+  with the older D compilers used by the CI images.
+- Tests: made the MediaInfo MP3 duration check version-aware, added
+  archive-only rescan coverage (`--only`, `--archive-limit`, shallow/deep,
+  JSON, and CLI), and run the full-gate unit test runner serially by default
+  to avoid a nondeterministic parallel-test crash on Alpine/musl;
+  `TEST_THREADS` opts into parallel runner threads.
+- Documentation: added a refactoring plan and a feature/optimization roadmap,
+  refreshed the verification baseline, and aligned the architecture, testing,
+  parity, and source-map documents with the current sources.
 
 ## Release 26.20.0 - 2026-11-23
 
