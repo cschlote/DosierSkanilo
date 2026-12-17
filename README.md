@@ -462,8 +462,19 @@ DosierSkanilo is licensed under [GPL-3.0-only](LICENSE.md).
 - `source/dosierskanilo/repository/operations.d`: scan, metadata, and analysis
   wrappers
 - `source/dosierskanilo/repository/scanner.d`: incremental filesystem scan
-- `source/dosierskanilo/repository/metadata.d`: blob-wise checksum and file
-  type, media, archive and torrent jobs
+- `source/dosierskanilo/repository/metadata.d`: public repository metadata
+  extraction entrypoints
+- `source/dosierskanilo/repository/metadataselection.d`: blob and archive
+  selection queries
+- `source/dosierskanilo/repository/metadatawork.d`: per-blob metadata worker
+  items, execution, and progress helpers
+- `source/dosierskanilo/repository/metadatastore.d`: metadata persistence,
+  status queries, blob loading, and parallel batch storage
+- `source/dosierskanilo/model/blobarchives.d`: archive member indexing and
+  resumable scans
+- `source/dosierskanilo/model/blobarchivesupport.d`: archive cache identity,
+  failure formatting, and password request helpers
+- `source/dosierskanilo/model/blobarchivestests.d`: archive indexing unittests
 - `source/dosierskanilo/model/namedbinaryblob.d`: core blob model and
   catalog types; re-exports the modules below for source compatibility
 - `source/dosierskanilo/model/catalogjson.d`: JSON serialization, migration to
