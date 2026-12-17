@@ -13,11 +13,12 @@ and [`docs/reviews/`](docs/reviews/).
 - Released version `26.21.0`; `v26.21.0` pairs with unchanged GUI `0.15.1`.
 - `testing` after the release adds selective per-blob MediaInfo
   extractor-version migration for SQLite repositories, JSON-import version
-  seeding, and stale MediaInfo reporting in `status`.
-- Unit suite: 293 tests, all passing, including the version-aware MediaInfo
-  MP3 duration check, the expanded archive-only rescan matrix, and the
-  MediaInfo migration/resume tests.
-- Coverage: 90.68 %; `scripts/test.sh` and `scripts/test-cli.sh` passed on
+  seeding, stale MediaInfo reporting in `status`, and a concurrent
+  SQLite read/write benchmark with a long-read snapshot regression test.
+- Unit suite: 294 tests, all passing, including the version-aware MediaInfo
+  MP3 duration check, the expanded archive-only rescan matrix, the MediaInfo
+  migration/resume tests, and the snapshot reader test.
+- Coverage: 90.70 %; `scripts/test.sh` and `scripts/test-cli.sh` passed on
   2026-12-17.
 - `scripts/lint.sh` and `scripts/build-docs.sh` pass; GUI unit tests (80),
   coverage 36.66 %, and the Xvfb display suite pass with the backend.

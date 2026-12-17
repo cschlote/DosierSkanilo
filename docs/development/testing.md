@@ -105,9 +105,12 @@ metadata. The build must complete without missing-symbol or broken-link errors.
 ## Current baseline
 
 The 2026-12-17 full gate (`DC=ldc2 ./scripts/test.sh`, serial unit runner)
-passed with 289 unit tests, 90.59 % coverage, and passing
-`scripts/test-cli.sh` integration checks. `getMediaTypeSignature` reads
-`getMediaInfoVersion()` and hard-compares the version-specific MP3 duration
+passed with 294 unit tests, 90.70 % coverage, and passing
+`scripts/test-cli.sh` integration checks. The MediaInfo migration and
+concurrent SQLite snapshot tests are included; see
+`docs/BENCHMARKS.md` for the concurrent read/write baseline.
+`getMediaTypeSignature` reads `getMediaInfoVersion()` and hard-compares the
+version-specific MP3 duration
 expectation: MediaInfo 26.10 and newer report `38 s 160 ms` because the
 library honors Xing/gapless data, while older versions report `38 s 217 ms`.
 A library behavior change is expected to fail the test and trigger a

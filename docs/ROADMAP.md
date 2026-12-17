@@ -78,15 +78,17 @@ Actions:
 
 ### 26.21.4 Close the remaining review evidence gaps
 
-- Add a concurrent SQLite reader/writer benchmark and a regression test
+- [x] Add a concurrent SQLite reader/writer benchmark and a regression test
   (review 2026-11-22, F-11). Cover a long read during a metadata write and a
-  write while GUI-style pages are read.
-- Measure the remaining documented page paths: 250-row unfiltered, 250-row
-  path-filtered, and one-row media/archive/torrent details.
-- Add a documentation check that fails on missing module headers or broken
+  write while GUI-style pages are read. See
+  [BENCHMARKS.md](BENCHMARKS.md#concurrent-sqlite-reads-and-writes).
+- [ ] Measure one-row MediaInfo/archive/torrent detail loading; the 250-row
+  unfiltered and path-filtered page paths are covered by the concurrency
+  benchmark.
+- [ ] Add a documentation check that fails on missing module headers or broken
   internal documentation links (F-12).
-- State `info` root discovery explicitly in README if the current sentence is
-  still easy to miss (F-10).
+- [x] State `info` root discovery explicitly in README if the current sentence
+  is still easy to miss (F-10).
 
 ## Milestone 26.22: MediaInfo extractor-version migration
 
