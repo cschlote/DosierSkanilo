@@ -9,6 +9,12 @@ They represent the functional evolution and are intentionally summarized.
 
 ## Unreleased
 
+- MediaInfo metadata now records the library version per blob. A
+  `metadata --media-info` run refreshes missing and outdated MediaInfo results
+  selectively, interrupted runs resume with the remaining stale blobs, JSON
+  import seeds the stored version, and `status` reports the stale MediaInfo
+  count.
+
 ## Release 26.21.0 - 2026-12-17
 
 Pairs with DosierSkanilo GUI 0.15.1 (unchanged).

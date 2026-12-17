@@ -672,6 +672,7 @@ mixin template RepositoryLifecycle()
      */
     CatalogStatus catalogStatus()
     {
+        import dosierskanilo.metadata.mediainfosig : mediaInfoRuntimeVersion;
         requireOpen();
         auto result = CatalogStatus();
         const repositoryInfo = info();
@@ -722,6 +723,25 @@ mixin template RepositoryLifecycle()
         result.archiveBlobCount = cast(size_t) row.peek!long(10);
         result.torrentBlobCount = cast(size_t) row.peek!long(11);
         result.duplicateGroupCount = cast(size_t) row.peek!long(12);
+
+        const runtimeMediaInfo = mediaInfoRuntimeVersion();
+        if (runtimeMediaInfo.length > 0)
+        {
+            auto stale = database.execute(
+                "SELECT count(*) FROM blobs b WHERE "
+                ~ "(EXISTS (SELECT 1 FROM media_signatures ms "
+                ~ "WHERE ms.blob_id = b.id) "
+                ~ "OR EXISTS (SELECT 1 FROM metadata_status mst "
+                ~ "WHERE mst.blob_id = b.id AND mst.metadata_kind = 'media_info' "
+                ~ "AND mst.state IN ('completed', 'empty'))) "
+                ~ "AND COALESCE("
+                ~ "(SELECT extractor_version FROM metadata_status "
+                ~ "WHERE blob_id = b.id AND metadata_kind = 'media_info' "
+                ~ "AND state IN ('completed', 'empty')), "
+                ~ "(SELECT extractor_version FROM media_signatures "
+                ~ "WHERE blob_id = b.id), '') != ?", runtimeMediaInfo).front;
+            result.staleMediaBlobCount = cast(size_t) stale.peek!long(0);
+        }
 
         result.catalogSize = fileSizeOrZero(repositoryPaths.databasePath);
         result.walSize = fileSizeOrZero(repositoryPaths.databasePath ~ "-wal");
@@ -1047,6 +1067,58 @@ unittest
     repository.scan(RepositoryScanOptions(true, false, false));
     status = repository.catalogStatus();
     assert(status.missingReferenceCount == 1);
+}
+
+@("repository status reports stale MediaInfo after version change")
+unittest
+{
+    import dosierskanilo.metadata.mediainfosig : mediaInfoRuntimeVersion;
+    import dosierskanilo.testdata : ensureSyntheticTestCatalog;
+    import std.file : copy, exists, mkdirRecurse, rmdirRecurse, tempDir;
+    import std.path : buildPath;
+    import std.uuid : randomUUID;
+
+    const currentVersion = mediaInfoRuntimeVersion();
+    if (currentVersion.length == 0)
+        return;
+    auto fixture = ensureSyntheticTestCatalog();
+    const root = buildPath(tempDir(), "repository-stale-media-"
+        ~ randomUUID().toString());
+    mkdirRecurse(root);
+    scope (exit)
+        if (exists(root))
+            rmdirRecurse(root);
+    copy(buildPath(fixture.catalogRoot, "media", "tone.wav"),
+        buildPath(root, "tone.wav"));
+
+    auto repository = Repository.initialize(root);
+    repository.scan(RepositoryScanOptions(true, false, false));
+    MetadataScanOptions metadata;
+    metadata.extractMediaInfo = true;
+    repository.updateMetadata(metadata);
+    auto status = repository.catalogStatus();
+    assert(status.mediaBlobCount == 1);
+    assert(status.staleMediaBlobCount == 0);
+    assert(status.mediaInfoVersion == currentVersion);
+    const databasePath = status.databasePath;
+    repository.close();
+
+    auto db = Database(databasePath);
+    db.execute("UPDATE metadata_status SET extractor_version = 'old-version' "
+        ~ "WHERE metadata_kind = 'media_info'");
+    db.execute("UPDATE media_signatures SET extractor_version = 'old-version'");
+    db.close();
+
+    repository = Repository.open(root);
+    scope (exit)
+        repository.close();
+    status = repository.catalogStatus();
+    assert(status.mediaBlobCount == 1);
+    assert(status.staleMediaBlobCount == 1);
+    repository.updateMetadata(metadata);
+    status = repository.catalogStatus();
+    assert(status.staleMediaBlobCount == 0);
+    assert(status.mediaInfoVersion == currentVersion);
 }
 
 @("force reinitialization removes stale sidecars without a database")

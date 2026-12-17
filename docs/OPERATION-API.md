@@ -52,6 +52,8 @@ Map these flags to typed request fields:
 - `--checksums`, `--file-types`, `--media-info`, `--rescan-media-info`,
   `--scan-torrents`, and `--threads` map to metadata options. They are available
   on SQLite scan/metadata/analyze and JSON scan/analyze as currently supported.
+  `--media-info` selects missing and version-stale MediaInfo results;
+  `--rescan-media-info` forces already-current results to be extracted again.
 - One `--scan-archives` maps to `metadataOptions.scanArchives = true` and
   `metadataOptions.deepArchiveScan = false`. Repeating the flag enables deep
   archive scanning (`deepArchiveScan = true`).
