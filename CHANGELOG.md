@@ -9,6 +9,10 @@ They represent the functional evolution and are intentionally summarized.
 
 ## Unreleased
 
+- Internal: extracted the SQLite adapter, operation-runner, and parser
+  unittests into child test modules and split `SqliteCatalogBackend` into five
+  mixin modules; public classes and import paths are unchanged.
+
 - Tests/tooling: added a concurrent SQLite reader/writer benchmark and a
   long-read snapshot regression test; recorded 250-row page baselines in
   `docs/BENCHMARKS.md`.
