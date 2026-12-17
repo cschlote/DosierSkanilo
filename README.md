@@ -423,10 +423,14 @@ DosierSkanilo is licensed under [GPL-3.0-only](LICENSE.md).
   values
 - `source/dosierskanilo/testdata.d`: deterministic synthetic catalog corpus
 - `source/dosierskanilo_cli/main.d`: main workflow, scanner orchestration, analysis
-- `source/dosierskanilo_cli/parser.d`: CLI parsing and progress rendering
-- `source/dosierskanilo_cli/repositoryvalidation.d` and
-  `source/dosierskanilo_cli/jsonvalidation.d`: storage-mode validation
-- `source/dosierskanilo_cli/logging.d`: logging wrapper
+- `source/dosierskanilo_cli/parser.d`: CLI parsing and help text; re-exports
+  progress output helpers
+- `source/dosierskanilo_cli/progressoutput.d`: terminal progress formatting and
+  rendering
+- `source/dosierskanilo_cli/settings.d`: startup settings diagnostics
+- `source/dosierskanilo_cli/queryoutput.d`: catalog info, status, list, and
+  duplicate output
+- `source/dosierskanilo_cli/parsertests.d`: parser and progress-output unittests
 - `source/dosierskanilo/service/scanning.d`: deprecated legacy JSON scanner
   entrypoints; removed in 27.0.0 (use the shared scan operation)
 - `source/dosierskanilo/service/jsonoperations.d`: controlled JSON scan/analysis

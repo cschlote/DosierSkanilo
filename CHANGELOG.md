@@ -10,8 +10,10 @@ They represent the functional evolution and are intentionally summarized.
 ## Unreleased
 
 - Internal: extracted the SQLite adapter, operation-runner, and parser
-  unittests into child test modules and split `SqliteCatalogBackend` into five
-  mixin modules; public classes and import paths are unchanged.
+  unittests into child test modules, split `SqliteCatalogBackend` into five
+  mixin modules, and split CLI progress output, settings diagnostics, and
+  query output into dedicated modules; public classes and import paths are
+  unchanged.
 
 - Tests/tooling: added a concurrent SQLite reader/writer benchmark, a
   long-read snapshot regression test, and a one-row detail-loading benchmark;
