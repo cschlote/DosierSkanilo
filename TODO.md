@@ -10,16 +10,17 @@ and [`docs/reviews/`](docs/reviews/).
 
 ## Current status (2026-12-17)
 
-- Version `26.20.0`; `26.21.0` release candidate on `testing`.
+- Version `26.21.0`; release `v26.21.0` pairs with unchanged GUI `0.15.1`.
 - Unit suite: 289 tests, all passing, including the version-aware MediaInfo
   MP3 duration check and the expanded archive-only rescan matrix.
-- Coverage: 90.65 %; `scripts/test.sh` passed together with
-  `scripts/test-cli.sh` on 2026-12-17.
+- Coverage: 90.59 %; `scripts/test.sh` passed together with
+  `scripts/test-cli.sh` on 2026-12-17 using the serial full-gate runner.
 - `scripts/lint.sh` and `scripts/build-docs.sh` pass; GUI unit tests (80),
   coverage 36.66 %, and the Xvfb display suite pass with the backend.
 - The older-compiler build failure in CI was fixed in `6377c08`; GitLab
   Debian 13 and Ubuntu 24.04 jobs passed, while remaining pipeline failures
-  were GitLab HTTP 429 source-fetch rate limits.
+  were GitLab HTTP 429 source-fetch rate limits. The Alpine build and full
+  gate passed in a local `alpine:3.23` container with the serial test runner.
 - The catalog contract, SQLite repository, JSON backend, operation API,
   archive support, and release automation described in the architecture docs
   are implemented. The open work is evidence, cleanup, scale, and optional
@@ -98,6 +99,10 @@ short version:
 
 ## Completed milestones (compact)
 
+- **26.21.0:** `--rescan-archives` archive-only index rebuilds, legacy scanner
+  and `verbose` deprecations, version-aware MediaInfo test, older-compiler
+  build fix, serial full-gate test runner, rescan-matrix coverage, refreshed
+  parity/roadmap documentation, and aligned packaging metadata.
 - **26.20.0:** RAR duplicate-member metadata, `isSymlink` descriptor flag,
   module splits for the blob model, `Repository`, transfer, catalog backend,
   and JSON backend; legacy fixture and migration tests.

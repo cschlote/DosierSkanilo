@@ -104,17 +104,18 @@ metadata. The build must complete without missing-symbol or broken-link errors.
 
 ## Current baseline
 
-The 2026-12-16 full gate (`DC=ldc2 ./scripts/test.sh`) passed with 288 unit
-tests, 90.58 % coverage, and passing `scripts/test-cli.sh` integration checks.
-`getMediaTypeSignature` reads `getMediaInfoVersion()` and hard-compares the
-version-specific MP3 duration expectation: MediaInfo 26.10 and newer report
-`38 s 160 ms` because the library honors Xing/gapless data, while older
-versions report `38 s 217 ms`. A library behavior change is expected to fail
-the test and trigger a deliberate update.
+The 2026-12-17 full gate (`DC=ldc2 ./scripts/test.sh`, serial unit runner)
+passed with 289 unit tests, 90.59 % coverage, and passing
+`scripts/test-cli.sh` integration checks. `getMediaTypeSignature` reads
+`getMediaInfoVersion()` and hard-compares the version-specific MP3 duration
+expectation: MediaInfo 26.10 and newer report `38 s 160 ms` because the
+library honors Xing/gapless data, while older versions report `38 s 217 ms`.
+A library behavior change is expected to fail the test and trigger a
+deliberate update.
 
-The 2026-12-13 audit had recorded the same 288 tests with one failing
-MediaInfo assertion and 90.20 % coverage; that failure is fixed. The next
-items in [ROADMAP.md](../ROADMAP.md) cover parity evidence and CI authority.
+The 2026-12-13 audit had recorded 288 tests with one failing MediaInfo
+assertion and 90.20 % coverage; that failure is fixed. The next items in
+[ROADMAP.md](../ROADMAP.md) cover remaining evidence and performance work.
 
 ### 2026-11-10 review remediation
 

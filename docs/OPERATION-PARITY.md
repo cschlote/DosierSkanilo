@@ -122,11 +122,11 @@ Recorded against the backend repository state at the time of verification.
 | Field | Value |
 | --- | --- |
 | Backend branch | `testing` |
-| Backend commit | `340a9c4` (release-candidate code state) |
+| Backend commit | `fec26dd` (release-candidate code state) |
 | Backend version | `26.21.0` |
 | Verification date | 2026-12-17 |
 | Backend unit tests | 289 (all passing) |
-| Backend coverage | 90.65 % (full-gate run) |
+| Backend coverage | 90.59 % (serial full-gate run) |
 | GUI unit tests | 80 (all passing) |
 | GUI coverage | 36.66 % |
 | GUI display suite | Passed (Xvfb, JSON/repository self-tests, 95,001-row smokes) |
