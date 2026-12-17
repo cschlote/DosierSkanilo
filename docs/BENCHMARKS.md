@@ -195,9 +195,23 @@ dub run --single scripts/benchmark-sqlite-concurrency.d --build=release -- \
 The regression tests cover the long-read snapshot and concurrent reader pages
 during a metadata write in `source/dosierskanilo/repository/queries.d`.
 
+## One-Row Detail Loading
+
+Measured on 2026-12-17 on an AMD Ryzen 9 5950X with LDC release builds against
+the synthetic fixture repository (warm page cache, 200 rounds per row):
+
+- MediaInfo detail row: `0.048 ms` average, `0.665 ms` maximum
+- Archive detail row (shallow index): `0.023 ms` average, `0.043 ms` maximum
+- Torrent detail row: `0.029 ms` average, `0.112 ms` maximum
+
+Reproduce with:
+
+```bash
+dub run --single scripts/benchmark-repository-details.d --build=release
+```
+
 ## Follow-Up Measurements
 
-- Measure MediaInfo/archive/torrent detail loading for one selected row.
 - Compare GUI peak memory before and after page loading.
 - Measure repeated JSON filter/apply/clear and directory-tree filter changes,
   including allocation/GC behavior where tooling permits; compare reuse against

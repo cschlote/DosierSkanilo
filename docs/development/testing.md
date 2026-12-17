@@ -61,6 +61,8 @@ assertion stops the run with a non-zero exit code and a diagnostic on stderr.
 - `hadolint` when a `Dockerfile` exists
 - `shellcheck` for every `scripts/*.sh`
 - a Markdown linter over the maintained documentation list
+- `scripts/check-docs.sh`, which verifies module Ddoc headers and internal
+  Markdown links
 
 The DUB lint report includes the undocumented-public-symbol count. A change
 that adds public API must not add undocumented symbols.

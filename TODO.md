@@ -39,8 +39,9 @@ and [`docs/reviews/`](docs/reviews/).
   [`docs/ROADMAP.md`](docs/ROADMAP.md#milestone-2621-stabilize-and-close-evidence-gaps).
 - **26.22 MediaInfo migration:** selective per-blob refresh after a MediaInfo
   library version change, resumable at blob granularity. SQLite migration and
-  JSON import/status detection are implemented on `testing`; per-blob JSON
-  resumability remains open. See
+  JSON import/status detection are complete; JSON v5 uses an explicit full
+  rescan and per-blob JSON resumability is deferred to a later JSON version.
+  See
   [`docs/ROADMAP.md`](docs/ROADMAP.md#milestone-2622-mediainfo-extractor-version-migration).
 - **27.0 format cut:** one JSON baseline, one SQLite baseline, removal of
   legacy migrations and deprecated entry points. See
