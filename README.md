@@ -392,7 +392,21 @@ DosierSkanilo is licensed under [GPL-3.0-only](LICENSE.md).
   for one JSON catalog document
 - `source/dosierskanilo/jsoncatalogbackendtests.d`: JSON adapter unittests
 - `source/dosierskanilo/sqlitecatalogbackend.d`: `SqliteCatalogBackend`
-  adapter, factories, and SQLite catalog queries
+  assembly, factories, and SQLite catalog adapter entrypoint
+- `source/dosierskanilo/sqlitebackendcore.d`: SQLite backend lifecycle, status,
+  identity, and operation members
+- `source/dosierskanilo/sqlitebackendqueries.d`: directory, file, content-page,
+  filter, cursor, and repository query members
+- `source/dosierskanilo/sqlitebackendcontent.d`: content snapshots, references,
+  media streams, torrent projections, and archive summaries
+- `source/dosierskanilo/sqlitebackendarchive.d`: archive member, extraction,
+  password, and locator members
+- `source/dosierskanilo/sqlitebackendtransfer.d`: JSON import and subset-export
+  members
+- `source/dosierskanilo/sqlitecatalogbackendtests.d` and
+  `source/dosierskanilo/operationrunnertests.d`: SQLite adapter and operation
+  executor unittests
+- `source/dosierskanilo_cli/parsertests.d`: parser and progress-output unittests
 - `source/dosierskanilo/catalogstatus.d`: aggregate repository and catalog
   status snapshots
 - `source/dosierskanilo/archivebulk.d` and

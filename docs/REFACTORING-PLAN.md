@@ -68,7 +68,12 @@ Completed splits that this plan builds on:
 
 ## Work packages
 
-### R-01: Extract adapter test modules (small)
+Completed on 2026-12-17: R-01 moved the SQLite adapter, operation runner, and
+parser/progress unittests into child test modules; R-02 split
+`SqliteCatalogBackend` into five focused mixin modules while keeping the
+`sqlitecatalogbackend.d` assembly and factories.
+
+### R-01: Extract adapter test modules (done)
 
 Move the unittests that already exercise public interfaces out of the two
 largest production modules:
@@ -84,7 +89,7 @@ Acceptance:
 - No public or package symbol is added just for the move.
 - `sqlitecatalogbackend.d` falls below 2,600 lines.
 
-### R-02: Split the SQLite catalog backend (medium)
+### R-02: Split the SQLite catalog backend (done)
 
 Split `SqliteCatalogBackend` into focused mixin modules while keeping
 `sqlitecatalogbackend.d` as the assembly and factory module:
