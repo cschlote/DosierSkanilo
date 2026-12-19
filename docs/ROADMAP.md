@@ -1,8 +1,8 @@
 # Roadmap: Features and Optimizations
 
-Status: living plan. Last reviewed on 2026-12-17 against `testing` at
-`fec26dd` (`26.21.0`). Refactoring work is tracked separately in
-[REFACTORING-PLAN.md](REFACTORING-PLAN.md). This document replaces the open
+Status: living plan. Last reviewed on 2026-12-19 for `26.22.0`. Refactoring
+work is tracked separately in [REFACTORING-PLAN.md](REFACTORING-PLAN.md). This
+document replaces the open
 feature and optimization lists that used to live in `TODO.md`.
 
 ## Planning rules

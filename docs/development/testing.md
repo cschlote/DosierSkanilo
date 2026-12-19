@@ -106,8 +106,8 @@ metadata. The build must complete without missing-symbol or broken-link errors.
 
 ## Current baseline
 
-The 2026-12-17 full gate (`DC=ldc2 ./scripts/test.sh`, serial unit runner)
-passed with 294 unit tests, 88.43 % coverage, and passing
+The 2026-12-19 full gate (`DC=ldc2 ./scripts/test.sh`, serial unit runner)
+passed with 294 unit tests, 88.40 % coverage, and passing
 `scripts/test-cli.sh` integration checks. The MediaInfo migration and
 concurrent SQLite snapshot tests are included; see
 `docs/BENCHMARKS.md` for the concurrent read/write baseline.
