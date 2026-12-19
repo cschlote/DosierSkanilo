@@ -53,4 +53,7 @@ else
 	exit 1
 fi
 
+echo "Running documentation consistency checks"
+./scripts/check-docs.sh
+
 echo "Linting finished successfully."

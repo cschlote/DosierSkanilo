@@ -291,9 +291,10 @@ different layer:
   run only for extractors that the request selects, so a scan request can
   include a metadata phase.
 - `metadata` does not scan directories. It runs the selected content jobs for
-  cataloged blobs and skips values that already exist. `rescanMediaInfo` forces
-  MediaInfo and archive indexes again; `filePath` restricts the run to one
-  repository file.
+  cataloged blobs and skips values that already exist. MediaInfo results from
+  an older library version are refreshed selectively and resume at blob
+  granularity after cancellation; `rescanMediaInfo` forces MediaInfo and
+  archive indexes again; `filePath` restricts the run to one repository file.
 - `analyze` reads only the catalog. It merges blobs with equal size and complete
   checksums (enabled by default) and removes missing references only with
   `dropMissing`. Requested metadata jobs run before the analysis.

@@ -126,7 +126,8 @@ bool importCatalogJsonControlled(ref Database db, string rootPath,
         {
             if (blob is null)
                 continue;
-            const auto blobId = insertBlobRecord(db, blob);
+            const auto blobId = insertBlobRecord(db, blob,
+                catalog.mediaInfoVersion);
             blobIds[index] = blobId;
             if (blob.archiveIndexKnown)
                 archiveIndexes ~= ImportedArchiveIndex(blobId,
@@ -485,9 +486,12 @@ private struct ImportReferenceStats
  * Params:
  *     db = Open repository database inside the import transaction.
  *     blob = Catalog record to store.
+ *     mediaInfoVersion = Catalog-level MediaInfo version to seed per-blob
+ *         extractor status, or empty when the catalog records none.
  * Returns: The database ID assigned to the inserted blob row.
  */
-private long insertBlobRecord(ref Database db, NamedBinaryBlob blob)
+private long insertBlobRecord(ref Database db, NamedBinaryBlob blob,
+    string mediaInfoVersion)
 {
     auto md5 = encodeBase64(blob.checkSums.md5sum_b64);
     auto sha1 = encodeBase64(blob.checkSums.sha1sum_b64);
@@ -500,7 +504,23 @@ private long insertBlobRecord(ref Database db, NamedBinaryBlob blob)
     if (!blob.archivePassword.empty)
         db.execute("INSERT INTO archive_passwords (blob_id, password) VALUES (?, ?)",
             id, blob.archivePassword);
-    insertMediaInfo(db, id, blob.mediaInfoSig);
+    insertMediaInfo(db, id, blob.mediaInfoSig, mediaInfoVersion);
+    if (blob.mediaInfoSig !is null)
+    {
+        Nullable!string extractorVersionValue;
+        if (mediaInfoVersion.length > 0)
+            extractorVersionValue = mediaInfoVersion;
+        const state = blob.mediaInfoSig.empty ? "empty" : "completed";
+        db.execute("INSERT INTO metadata_status (blob_id, metadata_kind, state, "
+            ~ "extractor_version, scanned_at, error_message) VALUES "
+            ~ "(?, 'media_info', ?, ?, ?, NULL) "
+            ~ "ON CONFLICT(blob_id, metadata_kind) DO UPDATE SET "
+            ~ "state = excluded.state, "
+            ~ "extractor_version = COALESCE(excluded.extractor_version, "
+            ~ "metadata_status.extractor_version), "
+            ~ "scanned_at = excluded.scanned_at, error_message = NULL",
+            id, state, extractorVersionValue, currentTimestamp());
+    }
     insertTorrentInfo(db, id, blob.torrentInfo);
     return id;
 }
@@ -766,13 +786,19 @@ private string repositoryRelativePath(string rootPath, string path)
  *     db = Open repository database inside the import transaction.
  *     blobId = Blob the media data belongs to.
  *     info = Media information to store; null or empty data inserts nothing.
+ *     extractorVersion = Catalog MediaInfo version, or empty for unknown.
  */
-private void insertMediaInfo(ref Database db, long blobId, MediaInfoSig info)
+private void insertMediaInfo(ref Database db, long blobId, MediaInfoSig info,
+    string extractorVersion = "")
 {
     if (info is null || info.empty)
         return;
-    db.execute("INSERT INTO media_signatures (blob_id, scanned_at) "
-        ~ "VALUES (?, ?)", blobId, currentTimestamp());
+    Nullable!string extractorVersionValue;
+    if (extractorVersion.length > 0)
+        extractorVersionValue = extractorVersion;
+    db.execute("INSERT INTO media_signatures "
+        ~ "(blob_id, extractor_version, scanned_at) VALUES (?, ?, ?)",
+        blobId, extractorVersionValue, currentTimestamp());
     foreach (stream; info.imageStreams)
         db.execute("INSERT INTO media_image_streams "
             ~ "(blob_id, stream_index, format, width, height) "
@@ -905,6 +931,56 @@ unittest
         .oneValue!long == 1, "first complete reference wins a conflict");
     assert(db.execute("SELECT file_size FROM blobs WHERE id = ?", staleBlob)
         .oneValue!long == 9, "a real reference replaces a stale zero-size one");
+}
+
+@("JSON import seeds per-blob MediaInfo extractor versions")
+unittest
+{
+    import std.file : exists, remove, tempDir, write;
+    import std.path : buildPath;
+    import std.uuid : randomUUID;
+    import dosierskanilo.repository.schema : migrate;
+
+    const catalogPath = buildPath(tempDir(), "media-version-import-"
+        ~ randomUUID().toString() ~ ".json");
+    scope (exit)
+        if (exists(catalogPath))
+            remove(catalogPath);
+    write(catalogPath, "{\"dataVersion\":5,"
+        ~ "\"mediaInfoVersion\":\"MediaInfoLib - v1.0\","
+        ~ "\"dataArray\":["
+        ~ "{\"fileSize\":1,\"fileSpecs\":[{\"fileName\":\"a.txt\"}],"
+        ~ "\"mediaInfoSig\":{\"imageStreams\":[],\"videoStreams\":[],"
+        ~ "\"audioStreams\":[{\"index\":0,\"language\":\"\","
+        ~ "\"format\":\"AAC\",\"channels\":2,\"bitRate\":1000,"
+        ~ "\"duration\":\"1 s 000 ms\"}],\"textStreams\":[]}},"
+        ~ "{\"fileSize\":2,\"fileSpecs\":[{\"fileName\":\"b.txt\"}]}"
+        ~ "]}");
+
+    auto db = Database(":memory:");
+    migrate(db, "2026-01-01T00:00:00");
+    db.execute("INSERT INTO repository (id, root_path, schema_version, "
+        ~ "created_at, updated_at) VALUES (1, '', ?, ?, ?)",
+        cast(long) currentRepositorySchemaVersion,
+        "2026-01-01T00:00:00", "2026-01-01T00:00:00");
+    JsonImportOptions options;
+    assert(importCatalogJsonControlled(db, tempDir(), catalogPath, options,
+        null, 0));
+
+    assert(db.execute("SELECT extractor_version FROM media_signatures "
+        ~ "WHERE blob_id = 1").oneValue!string == "MediaInfoLib - v1.0");
+    auto mediaStatus = db.execute("SELECT state, extractor_version "
+        ~ "FROM metadata_status WHERE blob_id = 1 "
+        ~ "AND metadata_kind = 'media_info'");
+    assert(!mediaStatus.empty);
+    assert(mediaStatus.front.peek!string(0) == "completed");
+    assert(mediaStatus.front.peek!string(1) == "MediaInfoLib - v1.0");
+    assert(db.execute("SELECT count(*) FROM metadata_status "
+        ~ "WHERE blob_id = 2 AND metadata_kind = 'media_info'")
+        .oneValue!long == 0,
+        "a blob without media metadata has no completed media status");
+    assert(db.execute("SELECT media_info_version FROM repository "
+        ~ "WHERE id = 1").oneValue!string == "MediaInfoLib - v1.0");
 }
 
 @("JSON import links virtual members when their blob also has a physical path")

@@ -180,8 +180,11 @@ combines the inventory with a metadata run.
 `metadata` never walks the directory tree. It processes the blobs that are
 already cataloged and fills in the selected extractors: `--checksums` (MD5,
 SHA1, XXH64), `--file-types`, `--media-info`, `--scan-archives` (repeat for a
-deep scan), and `--scan-torrents`. Values that already exist are kept unless
-`--rescan-media-info` forces MediaInfo and the archive index again. Use
+deep scan), and `--scan-torrents`. Existing values are kept; in SQLite
+repositories, MediaInfo results from an older library version are refreshed
+selectively, while JSON v5 catalogs use a catalog-wide version and need
+`--rescan-media-info` for a full refresh. `--rescan-media-info` also forces
+MediaInfo and the archive index again. Use
 `--rescan-archives` to rebuild only the archive indexes and leave MediaInfo and
 other values alone; it requires `--scan-archives` or `--all`. `--only PATH`
 restricts a run to one repository file, and `--archive-limit N` stops an
@@ -290,9 +293,9 @@ Ctrl-C terminates immediately without committing the active batch.
 `status` reports storage mode, schema or catalog version, timestamps, blob and
 reference counts (physical and archive members), directory count, physical
 size, missing physical references, metadata coverage for checksums, file types,
-media info, archives and torrents, duplicate groups, and for SQLite the
-database, WAL and SHM sizes plus the backup count. `--format=json` emits one
-machine-readable object for scripts and the GUI.
+media info, archives and torrents, stale MediaInfo count, duplicate groups, and
+for SQLite the database, WAL and SHM sizes plus the backup count.
+`--format=json` emits one machine-readable object for scripts and the GUI.
 Help is `--help`; version is `--version`. Normal commands print
 `DosierSkanilo <version>` and a compact one-line `Settings:` summary to stderr at
 startup so stdout stays usable for command output and JSON formats. `--verbose`
@@ -391,7 +394,21 @@ DosierSkanilo is licensed under [GPL-3.0-only](LICENSE.md).
   for one JSON catalog document
 - `source/dosierskanilo/jsoncatalogbackendtests.d`: JSON adapter unittests
 - `source/dosierskanilo/sqlitecatalogbackend.d`: `SqliteCatalogBackend`
-  adapter, factories, and SQLite catalog queries
+  assembly, factories, and SQLite catalog adapter entrypoint
+- `source/dosierskanilo/sqlitebackendcore.d`: SQLite backend lifecycle, status,
+  identity, and operation members
+- `source/dosierskanilo/sqlitebackendqueries.d`: directory, file, content-page,
+  filter, cursor, and repository query members
+- `source/dosierskanilo/sqlitebackendcontent.d`: content snapshots, references,
+  media streams, torrent projections, and archive summaries
+- `source/dosierskanilo/sqlitebackendarchive.d`: archive member, extraction,
+  password, and locator members
+- `source/dosierskanilo/sqlitebackendtransfer.d`: JSON import and subset-export
+  members
+- `source/dosierskanilo/sqlitecatalogbackendtests.d` and
+  `source/dosierskanilo/operationrunnertests.d`: SQLite adapter and operation
+  executor unittests
+- `source/dosierskanilo_cli/parsertests.d`: parser and progress-output unittests
 - `source/dosierskanilo/catalogstatus.d`: aggregate repository and catalog
   status snapshots
 - `source/dosierskanilo/archivebulk.d` and
@@ -406,10 +423,14 @@ DosierSkanilo is licensed under [GPL-3.0-only](LICENSE.md).
   values
 - `source/dosierskanilo/testdata.d`: deterministic synthetic catalog corpus
 - `source/dosierskanilo_cli/main.d`: main workflow, scanner orchestration, analysis
-- `source/dosierskanilo_cli/parser.d`: CLI parsing and progress rendering
-- `source/dosierskanilo_cli/repositoryvalidation.d` and
-  `source/dosierskanilo_cli/jsonvalidation.d`: storage-mode validation
-- `source/dosierskanilo_cli/logging.d`: logging wrapper
+- `source/dosierskanilo_cli/parser.d`: CLI parsing and help text; re-exports
+  progress output helpers
+- `source/dosierskanilo_cli/progressoutput.d`: terminal progress formatting and
+  rendering
+- `source/dosierskanilo_cli/settings.d`: startup settings diagnostics
+- `source/dosierskanilo_cli/queryoutput.d`: catalog info, status, list, and
+  duplicate output
+- `source/dosierskanilo_cli/parsertests.d`: parser and progress-output unittests
 - `source/dosierskanilo/service/scanning.d`: deprecated legacy JSON scanner
   entrypoints; removed in 27.0.0 (use the shared scan operation)
 - `source/dosierskanilo/service/jsonoperations.d`: controlled JSON scan/analysis
@@ -441,8 +462,19 @@ DosierSkanilo is licensed under [GPL-3.0-only](LICENSE.md).
 - `source/dosierskanilo/repository/operations.d`: scan, metadata, and analysis
   wrappers
 - `source/dosierskanilo/repository/scanner.d`: incremental filesystem scan
-- `source/dosierskanilo/repository/metadata.d`: blob-wise checksum and file
-  type, media, archive and torrent jobs
+- `source/dosierskanilo/repository/metadata.d`: public repository metadata
+  extraction entrypoints
+- `source/dosierskanilo/repository/metadataselection.d`: blob and archive
+  selection queries
+- `source/dosierskanilo/repository/metadatawork.d`: per-blob metadata worker
+  items, execution, and progress helpers
+- `source/dosierskanilo/repository/metadatastore.d`: metadata persistence,
+  status queries, blob loading, and parallel batch storage
+- `source/dosierskanilo/model/blobarchives.d`: archive member indexing and
+  resumable scans
+- `source/dosierskanilo/model/blobarchivesupport.d`: archive cache identity,
+  failure formatting, and password request helpers
+- `source/dosierskanilo/model/blobarchivestests.d`: archive indexing unittests
 - `source/dosierskanilo/model/namedbinaryblob.d`: core blob model and
   catalog types; re-exports the modules below for source compatibility
 - `source/dosierskanilo/model/catalogjson.d`: JSON serialization, migration to

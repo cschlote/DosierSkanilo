@@ -68,7 +68,16 @@ Completed splits that this plan builds on:
 
 ## Work packages
 
-### R-01: Extract adapter test modules (small)
+Completed on 2026-12-17: R-01 moved the SQLite adapter, operation runner, and
+parser/progress unittests into child test modules; R-02 split
+`SqliteCatalogBackend` into five focused mixin modules while keeping the
+`sqlitecatalogbackend.d` assembly and factories; R-03 was satisfied by the
+test extraction (`operationrunner.d` is about 650 lines); R-04 split CLI
+progress output, settings diagnostics, and query output into dedicated
+modules; R-05 split metadata selection, worker execution, and persistence
+modules and moved archive indexing helpers and tests out of `blobarchives.d`.
+
+### R-01: Extract adapter test modules (done)
 
 Move the unittests that already exercise public interfaces out of the two
 largest production modules:
@@ -84,7 +93,7 @@ Acceptance:
 - No public or package symbol is added just for the move.
 - `sqlitecatalogbackend.d` falls below 2,600 lines.
 
-### R-02: Split the SQLite catalog backend (medium)
+### R-02: Split the SQLite catalog backend (done)
 
 Split `SqliteCatalogBackend` into focused mixin modules while keeping
 `sqlitecatalogbackend.d` as the assembly and factory module:
@@ -105,7 +114,7 @@ Acceptance:
   unchanged.
 - `dub lint dosierskanilo --config=cli --report` adds no public symbol.
 
-### R-03: Split the operation runner (small to medium)
+### R-03: Split the operation runner (done via R-01)
 
 Separate the public `runOperation` overloads from shared result/lease helpers
 and from the repository and JSON execution paths:
@@ -121,7 +130,10 @@ Acceptance:
 - Cancellation, pause/resume, partial commit, and lease tests pass unchanged.
 - The public module remains `dosierskanilo.operationrunner`.
 
-### R-04: Decompose the CLI (medium)
+The R-01 test extraction reduced `operationrunner.d` to roughly 650 lines, so
+no further split is needed before R-04.
+
+### R-04: Decompose the CLI (done)
 
 Split `main.d` by command family and move parser tests out of `parser.d`:
 
@@ -138,7 +150,11 @@ Acceptance:
   byte-compatible for the covered cases.
 - `main.d` and `parser.d` each fall below about 1,200 lines.
 
-### R-05: Split the remaining repository pipelines (medium)
+The implementation split `progressoutput.d`, `settings.d`, and `queryoutput.d`
+out of the CLI modules; `main.d` is about 1,150 lines and `parser.d` about 600
+lines.
+
+### R-05: Split the remaining repository pipelines (done)
 
 Split the metadata and archive indexing pipelines along their data flow:
 

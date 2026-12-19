@@ -514,6 +514,60 @@ unittest
         JsonExportOptions()));
 }
 
+@("SQLite snapshot reader stays consistent during a metadata write")
+unittest
+{
+    import std.file : exists, mkdirRecurse, rmdirRecurse, tempDir, write;
+    import std.path : buildPath;
+    import std.uuid : randomUUID;
+
+    const root = buildPath(tempDir(), "repository-snapshot-"
+        ~ randomUUID().toString());
+    mkdirRecurse(root);
+    foreach (index; 0 .. 8)
+        write(buildPath(root, "sample-" ~ index.to!string ~ ".txt"),
+            "unique payload " ~ index.to!string);
+    scope (exit)
+        if (exists(root))
+            rmdirRecurse(root);
+
+    auto writer = Repository.initialize(root);
+    scope (exit)
+        if (writer !is null)
+            writer.close();
+    writer.scan();
+
+    auto snapshot = Database(writer.repositoryPaths.databasePath);
+    scope (exit)
+        snapshot.close();
+    snapshot.execute("BEGIN");
+    const before = snapshot.execute("SELECT count(*) FROM blobs "
+        ~ "WHERE md5 IS NOT NULL").oneValue!long;
+    assert(before == 0);
+
+    MetadataScanOptions options;
+    options.calculateChecksums = true;
+    options.threads = 2;
+    writer.updateMetadata(options);
+
+    const during = snapshot.execute("SELECT count(*) FROM blobs "
+        ~ "WHERE md5 IS NOT NULL").oneValue!long;
+    assert(during == before,
+        "an open read snapshot must not observe the concurrent metadata commit");
+
+    auto fresh = Repository.open(root);
+    scope (exit)
+        fresh.close();
+    assert(fresh.loadCatalogPage(0, 20).length == 8);
+    assert(fresh.loadCatalogPage(0, 20)[0].checkSums.hasDigests);
+
+    snapshot.execute("COMMIT");
+    const after = snapshot.execute("SELECT count(*) FROM blobs "
+        ~ "WHERE md5 IS NOT NULL").oneValue!long;
+    assert(after == 8,
+        "the snapshot must see committed data after ending its transaction");
+}
+
 @("repository concurrent readers during metadata write")
 unittest
 {

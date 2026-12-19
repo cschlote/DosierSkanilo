@@ -10,11 +10,18 @@ and [`docs/reviews/`](docs/reviews/).
 
 ## Current status (2026-12-17)
 
-- Version `26.21.0`; release `v26.21.0` pairs with unchanged GUI `0.15.1`.
-- Unit suite: 289 tests, all passing, including the version-aware MediaInfo
-  MP3 duration check and the expanded archive-only rescan matrix.
-- Coverage: 90.59 %; `scripts/test.sh` passed together with
-  `scripts/test-cli.sh` on 2026-12-17 using the serial full-gate runner.
+- Released version `26.21.0`; `v26.21.0` pairs with unchanged GUI `0.15.1`.
+- `testing` after the release adds selective per-blob MediaInfo
+  extractor-version migration for SQLite repositories, JSON-import version
+  seeding, stale MediaInfo reporting in `status`, a concurrent
+  SQLite read/write benchmark with a long-read snapshot regression test, and
+  the R-01/R-02/R-04/R-05 test extraction, backend/CLI/metadata module splits,
+  and archive indexing support split.
+- Unit suite: 294 tests, all passing, including the version-aware MediaInfo
+  MP3 duration check, the expanded archive-only rescan matrix, the MediaInfo
+  migration/resume tests, and the snapshot reader test.
+- Coverage: 88.43 %; `scripts/test.sh` and `scripts/test-cli.sh` passed on
+  2026-12-17.
 - `scripts/lint.sh` and `scripts/build-docs.sh` pass; GUI unit tests (80),
   coverage 36.66 %, and the Xvfb display suite pass with the backend.
 - The older-compiler build failure in CI was fixed in `6377c08`; GitLab
@@ -32,7 +39,10 @@ and [`docs/reviews/`](docs/reviews/).
   decision, metadata parity, rescan matrix, and read/write measurements. See
   [`docs/ROADMAP.md`](docs/ROADMAP.md#milestone-2621-stabilize-and-close-evidence-gaps).
 - **26.22 MediaInfo migration:** selective per-blob refresh after a MediaInfo
-  library version change, resumable at blob granularity. See
+  library version change, resumable at blob granularity. SQLite migration and
+  JSON import/status detection are complete; JSON v5 uses an explicit full
+  rescan and per-blob JSON resumability is deferred to a later JSON version.
+  See
   [`docs/ROADMAP.md`](docs/ROADMAP.md#milestone-2622-mediainfo-extractor-version-migration).
 - **27.0 format cut:** one JSON baseline, one SQLite baseline, removal of
   legacy migrations and deprecated entry points. See

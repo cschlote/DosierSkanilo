@@ -101,6 +101,7 @@ mixin template JsonBackendSession()
      */
     override CatalogStatus catalogStatus()
     {
+        import dosierskanilo.metadata.mediainfosig : mediaInfoRuntimeVersion;
         requireOpen();
         CatalogStatus result;
         result.storageMode = OperationStorageMode.jsonCatalog;
@@ -114,6 +115,9 @@ mixin template JsonBackendSession()
 
         bool[string] directoryPaths;
         size_t[string] fingerprintCounts;
+        const runtimeMediaInfo = mediaInfoRuntimeVersion();
+        const bool mediaInfoStale = runtimeMediaInfo.length > 0
+            && catalog.mediaInfoVersion != runtimeMediaInfo;
         foreach (blob; catalog.dataArray)
         {
             if (blob is null)
@@ -125,6 +129,8 @@ mixin template JsonBackendSession()
                 ++result.fileTypeBlobCount;
             if (blob.mediaInfoSig !is null)
                 ++result.mediaBlobCount;
+            if (blob.mediaInfoSig !is null && mediaInfoStale)
+                ++result.staleMediaBlobCount;
             if (blob.archiveIndexKnown || blob.archiveSpecs !is null)
                 ++result.archiveBlobCount;
             if (blob.torrentInfo !is null)

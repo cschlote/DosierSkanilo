@@ -167,11 +167,51 @@ Reproduce with:
 dub run --single scripts/benchmark-json-members.d --build=release -- 100000
 ```
 
+## Concurrent SQLite Reads and Writes
+
+Measured on 2026-12-17 on an AMD Ryzen 9 5950X with LDC release builds. A
+repository with 10,000 unique one-line files in 100 directories was scanned,
+then four reader threads issued 250-row repository pages (alternating
+unfiltered offsets and a `dir-1/` path filter) while the main writer refreshed
+all checksums. The reader threads used independent SQLite connections.
+
+- Committed writer time during concurrent page reads: `586 ms`
+- Reader pages: `104` (`177` pages/s during the write), `0` errors
+- Maximum observed reader page latency: `47.3 ms`
+- Standalone 250-row pages (25 rounds): unfiltered `3.6 ms` average,
+  path-filtered `13.3 ms` average
+- Long-read snapshot: with an open read transaction, the writer committed all
+  10,000 checksums in `531 ms`; the snapshot continued to report the old
+  `0` rows and saw `10,000` rows after `COMMIT`. A fresh connection observed
+  the committed data immediately.
+
+Reproduce with:
+
+```bash
+dub run --single scripts/benchmark-sqlite-concurrency.d --build=release -- \
+    10000 4
+```
+
+The regression tests cover the long-read snapshot and concurrent reader pages
+during a metadata write in `source/dosierskanilo/repository/queries.d`.
+
+## One-Row Detail Loading
+
+Measured on 2026-12-17 on an AMD Ryzen 9 5950X with LDC release builds against
+the synthetic fixture repository (warm page cache, 200 rounds per row):
+
+- MediaInfo detail row: `0.048 ms` average, `0.665 ms` maximum
+- Archive detail row (shallow index): `0.023 ms` average, `0.043 ms` maximum
+- Torrent detail row: `0.029 ms` average, `0.112 ms` maximum
+
+Reproduce with:
+
+```bash
+dub run --single scripts/benchmark-repository-details.d --build=release
+```
+
 ## Follow-Up Measurements
 
-- Measure a 250-row unfiltered repository page.
-- Measure a 250-row path-filtered page.
-- Measure MediaInfo/archive/torrent detail loading for one selected row.
 - Compare GUI peak memory before and after page loading.
 - Measure repeated JSON filter/apply/clear and directory-tree filter changes,
   including allocation/GC behavior where tooling permits; compare reuse against
