@@ -8,41 +8,29 @@ are listed in [`CHANGELOG.md`](CHANGELOG.md). Historical implementation
 records remain in [`docs/SQLITE-IMPLEMENTATION-PLAN.md`](docs/SQLITE-IMPLEMENTATION-PLAN.md)
 and [`docs/reviews/`](docs/reviews/).
 
-## Current status (2026-12-17)
+## Current status (2026-12-19)
 
-- Released version `26.21.0`; `v26.21.0` pairs with unchanged GUI `0.15.1`.
-- `testing` after the release adds selective per-blob MediaInfo
-  extractor-version migration for SQLite repositories, JSON-import version
-  seeding, stale MediaInfo reporting in `status`, a concurrent
-  SQLite read/write benchmark with a long-read snapshot regression test, and
-  the R-01/R-02/R-04/R-05 test extraction, backend/CLI/metadata module splits,
-  and archive indexing support split.
-- Unit suite: 294 tests, all passing, including the version-aware MediaInfo
-  MP3 duration check, the expanded archive-only rescan matrix, the MediaInfo
-  migration/resume tests, and the snapshot reader test.
-- Coverage: 88.43 %; `scripts/test.sh` and `scripts/test-cli.sh` passed on
-  2026-12-17.
-- `scripts/lint.sh` and `scripts/build-docs.sh` pass; GUI unit tests (80),
-  coverage 36.66 %, and the Xvfb display suite pass with the backend.
-- The older-compiler build failure in CI was fixed in `6377c08`; GitLab
-  Debian 13 and Ubuntu 24.04 jobs passed, while remaining pipeline failures
-  were GitLab HTTP 429 source-fetch rate limits. The Alpine build and full
-  gate passed in a local `alpine:3.23` container with the serial test runner.
+- Released version `26.22.0`; `v26.22.0` pairs with GUI `0.16.0`.
+- This release includes selective per-blob MediaInfo extractor-version
+  migration for SQLite repositories, JSON-import version seeding, stale
+  MediaInfo reporting in `status`, concurrent SQLite and detail benchmarks,
+  documentation consistency checks, and the R-01/R-02/R-04/R-05 test
+  extraction and module splits.
+- Unit suite: 294 tests, all passing.
+- Coverage: 88.40 %; `scripts/test.sh`, `scripts/test-cli.sh`, `scripts/lint.sh`,
+  and `scripts/build-docs.sh` pass; GUI unit tests (80) and the Xvfb display
+  suite pass with the backend.
 - The catalog contract, SQLite repository, JSON backend, operation API,
   archive support, and release automation described in the architecture docs
-  are implemented. The open work is evidence, cleanup, scale, and optional
-  new capability.
+  are implemented. The next planned engineering work is R-06 and Major 27.
 
 ## Active plans
 
 - **26.21 stabilization:** refreshed verification evidence, CI authority
   decision, metadata parity, rescan matrix, and read/write measurements. See
   [`docs/ROADMAP.md`](docs/ROADMAP.md#milestone-2621-stabilize-and-close-evidence-gaps).
-- **26.22 MediaInfo migration:** selective per-blob refresh after a MediaInfo
-  library version change, resumable at blob granularity. SQLite migration and
-  JSON import/status detection are complete; JSON v5 uses an explicit full
-  rescan and per-blob JSON resumability is deferred to a later JSON version.
-  See
+- **26.22 MediaInfo migration (released):** SQLite per-blob refresh and resume
+  are complete; JSON v5 uses an explicit full rescan. See
   [`docs/ROADMAP.md`](docs/ROADMAP.md#milestone-2622-mediainfo-extractor-version-migration).
 - **27.0 format cut:** one JSON baseline, one SQLite baseline, removal of
   legacy migrations and deprecated entry points. See
@@ -109,6 +97,9 @@ short version:
 
 ## Completed milestones (compact)
 
+- **26.22.0:** per-blob MediaInfo version migration and resumable stale-media
+  rescans, concurrent SQLite/detail benchmarks and snapshot test, docs check
+  tooling, and R-01/R-02/R-04/R-05 module/test splits.
 - **26.21.0:** `--rescan-archives` archive-only index rebuilds, legacy scanner
   and `verbose` deprecations, version-aware MediaInfo test, older-compiler
   build fix, serial full-gate test runner, rescan-matrix coverage, refreshed

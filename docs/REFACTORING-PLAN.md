@@ -1,7 +1,7 @@
 # Refactoring Plan
 
-Status: proposed. Audited on 2026-12-17 against `testing` at `fec26dd`
-(`26.21.0`). This plan changes structure, not behavior or public API.
+Status: implemented through R-05; R-06 remains for Major 27. Audited on
+2026-12-19 for `26.22.0`. This plan changes structure, not behavior or public API.
 
 ## Goal
 

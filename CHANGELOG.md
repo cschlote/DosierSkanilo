@@ -9,17 +9,9 @@ They represent the functional evolution and are intentionally summarized.
 
 ## Unreleased
 
-- Internal: extracted the SQLite adapter, operation-runner, and parser
-  unittests into child test modules, split `SqliteCatalogBackend` into five
-  mixin modules, split CLI progress output, settings diagnostics, and query
-  output into dedicated modules, and split repository metadata selection,
-  worker, and persistence modules plus archive indexing support and tests;
-  public classes and import paths are unchanged.
+## Release 26.22.0 - 2026-12-19
 
-- Tests/tooling: added a concurrent SQLite reader/writer benchmark, a
-  long-read snapshot regression test, and a one-row detail-loading benchmark;
-  recorded page and detail baselines in `docs/BENCHMARKS.md` and added
-  `scripts/check-docs.sh` to lint module headers and internal links.
+Pairs with DosierSkanilo GUI 0.16.0.
 
 - MediaInfo metadata now records the library version per blob. A
   `metadata --media-info` run refreshes missing and outdated MediaInfo results
@@ -27,6 +19,16 @@ They represent the functional evolution and are intentionally summarized.
   remaining stale blobs, JSON import seeds the stored version, and `status`
   reports the stale MediaInfo count. JSON v5 catalogs use a catalog-level
   version and require an explicit `--rescan-media-info` for a full refresh.
+- Tests/tooling: added a concurrent SQLite reader/writer benchmark, a
+  long-read snapshot regression test, and a one-row detail-loading benchmark;
+  recorded page and detail baselines in `docs/BENCHMARKS.md` and added
+  `scripts/check-docs.sh` to lint module headers and internal links.
+- Internal: extracted the SQLite adapter, operation-runner, and parser
+  unittests into child test modules, split `SqliteCatalogBackend` into five
+  mixin modules, split CLI progress output, settings diagnostics, and query
+  output into dedicated modules, and split repository metadata selection,
+  worker, and persistence modules plus archive indexing support and tests;
+  public classes and import paths are unchanged.
 
 ## Release 26.21.0 - 2026-12-17
 

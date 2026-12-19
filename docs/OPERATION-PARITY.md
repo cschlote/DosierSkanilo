@@ -91,12 +91,12 @@ must either run it or record a dated exception.
 | Post-operation reload in owning tab | Both | Tab reloads after the operation within 10 s | Not yet verified |
 | Archive deep-scan resume | Both | Completed archives are skipped on the next run | Not yet verified |
 
-For the 26.21.0 release on 2026-12-17 the manual visual checklist is explicitly
-excepted. No GUI source changed since GUI 0.15.1; the GUI unit suite (80
-tests, 36.66 % coverage), the Xvfb display suite (startup, splitter, video-sink,
-JSON/repository Tools self-tests, pause/cancel, and 95,001-row JSON/SQLite
-smoke loads), and the backend full gate passed. The items above remain open
-for a manual GUI pass and package-install verification on the next GUI change.
+For the 26.22.0 release on 2026-12-19 the manual visual checklist is explicitly
+excepted. The GUI tree-navigation change passed the GUI unit suite and the Xvfb
+display suite (startup, splitter, video-sink, JSON/repository Tools self-tests,
+pause/cancel, and 95,001-row JSON/SQLite smoke loads), and the backend full
+gate passed; the manual visual items and package-install verification remain
+open for a manual GUI pass.
 
 ## Known gaps and not yet covered
 
@@ -122,13 +122,13 @@ Recorded against the backend repository state at the time of verification.
 | Field | Value |
 | --- | --- |
 | Backend branch | `testing` |
-| Backend commit | `fec26dd` (release-candidate code state) |
-| Backend version | `26.21.0` |
-| Verification date | 2026-12-17 |
-| Backend unit tests | 289 (all passing) |
-| Backend coverage | 90.59 % (serial full-gate run) |
+| Backend commit | `ed88a37` (release-candidate code state) |
+| Backend version | `26.22.0` |
+| Verification date | 2026-12-19 |
+| Backend unit tests | 294 (all passing) |
+| Backend coverage | 88.40 % (serial full-gate run) |
 | GUI unit tests | 80 (all passing) |
-| GUI coverage | 36.66 % |
+| GUI coverage | 36.52 % |
 | GUI display suite | Passed (Xvfb, JSON/repository self-tests, 95,001-row smokes) |
 | Manual GUI checklist | Dated exception recorded above |
 
